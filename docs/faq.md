@@ -73,7 +73,9 @@ npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, cargo test, mvn/gradle te
 ## Compact
 
 ### When does it warn/offer/auto?
-Essentials: warn toast at 70% (once), offer button at 85%. Marathon: also auto at 88%. Flow: warn at 70% only. Quiet: off.
+Essentials and strict: warning toast at 70%, **Compact now** in the HUD at 85%. Marathon: also auto-compacts at 88%. Flow: warning at 70% only. Quiet: off.
+
+The warning can appear again after context drops below 70% or a successful compaction resets it. A clear or fork also starts a new warning cycle. Crossing 85% adds no second toast if the warning already appeared; look for **Compact now** above the prompt.
 
 ### What goes into the compaction instructions?
 From the last 20 receipts: files changed (up to 30), failed commands with last error line, unverified claims, and the closing line "Keep the current task, the decisions made and the next steps." Capped at 2,000 characters.
@@ -87,7 +89,7 @@ When a main-loop turn takes longer than `notifyAfterSeconds` (default 30) and en
 Detected once per session: `notify-send` (Linux), `osascript` (macOS), `powershell.exe` (Windows), fallback `$.ui.toast`. Run `/ultra doctor` to see which one is active.
 
 ### Can I disable the chime?
-Yes. In the control pane, or set `sound: false` in userConfig.
+Yes. Run `/plugin configure ultramod@ultramod` and turn off **Notification sound** (`sound: false`) to mute the chime while keeping notifications on. The notify toggle in the `/ultra` control pane switches the whole notify mod off, including notifications.
 
 ## Loops
 
@@ -134,7 +136,7 @@ Check the path patterns in docs/mods.md. The allowlist (.env.example etc.) is ca
 Run `/ultra doctor` to see the detected notifier. On Linux, `notify-send` must be installed. On macOS, `osascript`. On Windows, PowerShell. Fallback is a toast.
 
 ### Compact button doesn't appear.
-Check compact mode and `offerAt` threshold. The button only appears when context percent ≥ `offerAt` (85 in essentials) and the HUD is in `full` mode (not `compact`).
+Check that compact and the HUD are enabled, and that your set has an `offerAt` threshold (85% in essentials, strict, and marathon). The button appears above the prompt when context reaches that threshold, in the terminal or Desktop app. Flow only warns; it does not offer a button.
 
 ### Pins don't apply.
 Check that `.claude/pins.md` or `~/.claude/pins.md` exists and has bullet or plain lines. Run `/ultra pins` to see what Ultra Mod reads; a project file shows as "not applied" until you run `/ultra pins approve`. The section is added at `prompt.compose` with `scope: 'session'`.
