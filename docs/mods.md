@@ -203,8 +203,9 @@ Desktop notification when a main-loop turn that took longer than `notifyAfterSec
 
 Reads `$.session.usage().context.percent` after each turn.
 
-- At `warnAt` (70): a toast once per session: `Context is at 70%. Compacting now would free room for the next task.`
-- At `offerAt` (85): the HUD shows `[Compact now]` button (hotkey `c`). Toast: `Context is at 85%. A Compact now button appears above the prompt at 85%.`
+- At or above `warnAt` (70): one warning toast while context stays above the threshold. It can warn again after context drops below 70% or a successful compaction resets the warning. A clear or fork also starts a new warning cycle.
+- With `offerAt` set (85 in essentials, strict, and marathon), the warning says: `Context is at 70%. A Compact now button appears above the prompt at 85%.` In warn-only mode (flow), it says: `Context is at 70%. Compacting now would free room for the next task.` The percentage reflects the current usage.
+- At or above `offerAt` (85): the HUD shows a `[Compact now]` button (hotkey `c`). Crossing this threshold adds no second toast if the warning already appeared. If context first reaches the warning threshold at 85% or higher, that first warning still appears.
 - With `autoAt` set (off in essentials, 88 in marathon): compacts between turns.
 
 **Compaction instructions** (built from the session's receipts, capped at 2,000 chars):
