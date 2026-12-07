@@ -37,6 +37,10 @@
 
 Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in one install. You get a HUD with your usage limits and context above the prompt, a receipt under every answer, a guard with undo for `rm -rf` and `git reset --hard`, and protection for `.env` files and secrets. The other six mods check test edits, send desktop notifications, warn before the context fills, break retry loops, keep pinned rules in the prompt and ask before new notes files. Five sets switch every mod at once, and the `/ultra` pane changes any single one.
 
+<p align="center">
+  <a href="https://github.com/mertkayacs/ultramod/graphs/contributors"><img src="https://contrib.rocks/image?repo=mertkayacs/ultramod" alt="Avatars of the people who contributed to Ultra Mod"></a>
+</p>
+
 ---
 
 ## Why Ultra Mod
