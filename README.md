@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/ultramod"><img alt="npm version" src="https://img.shields.io/npm/v/ultramod?style=flat-square&logo=npm&label=npm&color=0F6B66"></a>
   <a href="https://github.com/mertkayacs/ultramod/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square"></a>
+  <a href="https://github.com/mertkayacs/ultramod/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/ultramod/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="Claude Code 2.1.287 or newer" src="https://img.shields.io/badge/Claude%20Code%202.1.287%2B-D97757?style=flat-square&logo=claudecode&logoColor=white">
   <a href="https://github.com/mertkayacs/ultramod"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/ultramod?style=flat-square&logo=github&color=8A6D3B"></a>
   <a href="https://hol.org/registry/plugins/mertkayacs%2Fultramod"><img alt="HOL Guard trust score" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dmertkayacs%252Fultramod%26metric%3Dtrust&style=flat-square"></a>
@@ -241,10 +242,14 @@ Mods live in `plugin/hooks/mods/`, shared code in `plugin/hooks/core/` and `plug
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/mertkayacs/ultramod/blob/main/CONTRIBUTING.md). Report vulnerabilities privately through GitHub Security Advisories as described in [SECURITY.md](https://github.com/mertkayacs/ultramod/blob/main/SECURITY.md).
 
+New here? Pick an issue labelled [good first issue](https://github.com/mertkayacs/ultramod/labels/good%20first%20issue) or [help wanted](https://github.com/mertkayacs/ultramod/labels/help%20wanted) and read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 If Ultra Mod is useful to you, a ⭐ helps other people find it.
 
 ## License
 
 [MIT](https://github.com/mertkayacs/ultramod/blob/main/LICENSE). Built by [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=author-link). Photos behind the screenshots are credited in [docs/assets/readme/CREDITS.md](https://github.com/mertkayacs/ultramod/blob/main/docs/assets/readme/CREDITS.md).
+
+**More from [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=more-from) and [Eschatia Labs](https://eschatialabs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=more-from):** [Deixis](https://github.com/EschatiaLabs/Deixis), [ReevesAgents](https://github.com/mertkayacs/reevesagents), [xdfdet](https://github.com/mertkayacs/xdfdet), [postkitty](https://github.com/mertkayacs/postkitty), [JevAlt](https://github.com/mertkayacs/jevalt).
 
 [![views](https://hits.sh/github.com/mertkayacs/ultramod.svg?view=today-total&style=flat-square&label=views&color=0F6B66&labelColor=1E2A38)](https://ultramod.mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=views-badge)
