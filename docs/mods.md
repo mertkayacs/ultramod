@@ -136,6 +136,8 @@ Blocks reads of secret files by Read, Edit, Write, MultiEdit, NotebookEdit, Grep
 - `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `id_dsa*` (not `.pub`)
 - `*.p12`, `*.pfx`, `*.jks`, `*.keystore`
 - `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`
+- `.pgpass`, `.vault-token`, `terraform.tfstate` (and their `.bak`/`.backup` copies)
+- `.config/gh/hosts.yml` (the GitHub CLI token file; other `hosts.yml` files are not flagged)
 - `.aws/credentials`, `.docker/config.json`, `.kube/config`
 - `*credentials*.json`, `*secret*.{json,yml,yaml}` (configurable allowlist)
 
@@ -158,6 +160,9 @@ Bash `env` and `printenv` with no arguments are refused in strict, allowed in es
 - Stripe `sk_live_`/`rk_live_`
 - npm `npm_`
 - Hugging Face `hf_`
+- OpenRouter `sk-or-v1-`
+- Groq `gsk_`
+- xAI `xai-`
 - Private key blocks (`-----BEGIN ... PRIVATE KEY-----` … `-----END ... PRIVATE KEY-----`)
 - `password=`/`secret=`/`token=`/`api_key=` assignments only when the value is ≥20 chars, high entropy (≥3.5 bits/char), 3 of 4 character classes, and not a placeholder
 
