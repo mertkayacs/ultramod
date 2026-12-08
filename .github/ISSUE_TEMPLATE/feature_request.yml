@@ -3,6 +3,7 @@ description: Suggest a mod, set, command or improvement
 title: "[Feature]: "
 labels:
   - enhancement
+  - triage
 body:
   - type: markdown
     attributes:

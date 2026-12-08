@@ -3,6 +3,7 @@ description: Report something that did not work as expected
 title: "[Bug]: "
 labels:
   - bug
+  - triage
 body:
   - type: markdown
     attributes:
