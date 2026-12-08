@@ -1,9 +1,20 @@
 name: Release
 
+# Publishes a release tag to npm. The release train starts it with the new tag.
+# Run it by hand with dry_run to check the pipeline without publishing.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.0.14. Empty with dry_run uses the checked out ref.
+        type: string
+        default: ''
+      dry_run:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -14,55 +25,75 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
+          registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm i -g @anthropic-ai/claude-code@2.1.292
       - run: npm run check
       - run: npm run installer:test
-      - name: Extract release notes from CHANGELOG
+      - name: Verify tag matches package version
+        if: env.DRY_RUN != 'true'
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '
-            $1 == "##" { keep = ($2 == v); if (keep) next }
-            keep { print }
-          ' CHANGELOG.md > .release-notes.md
-          if [ ! -s .release-notes.md ]; then
-            echo "CHANGELOG.md has no '## $version' section." >&2
-            exit 1
-          fi
-      - run: npm i -g npm@latest
+          pkg="$(node -p "require('./package.json').version")"
+          [ "${TAG#v}" = "$pkg" ] || { echo "tag $TAG does not match package.json version $pkg"; exit 1; }
+      - run: npm i -g npm@11.5.1
+      # Fallback token from Infisical (jarvis-ci /npm) over OIDC. Not needed once
+      # npm trusted publishing is set up for ultramod.
+      - name: Load the fallback npm token from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        continue-on-error: true
+        with:
+          method: oidc
+          identity-id: b7c39447-4ea2-4c71-8446-5c9370695b64
+          project-id: 4d5d2664-3820-4ee3-af5b-86b572da76d5
+          env-slug: prod
+          secret-path: /npm
+          secret-name: NPM_TOKEN
       - name: Publish to npm
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          FALLBACK_TOKEN: ${{ env.NPM_TOKEN || secrets.NPM_TOKEN }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run --access public --provenance
+            exit 0
+          fi
+          version="${TAG#v}"
           if npm view "ultramod@$version" version >/dev/null 2>&1; then
             echo "ultramod@$version is already on npm; skipping publish."
             exit 0
           fi
-          if npm publish --access public --provenance; then
+          if NODE_AUTH_TOKEN="" npm publish --access public --provenance; then
             exit 0
           fi
-          if [ -z "$NPM_TOKEN" ]; then
-            echo "Trusted publishing is not configured and no NPM_TOKEN secret exists." >&2
+          if [ -z "$FALLBACK_TOKEN" ]; then
+            echo "::error::Trusted publishing failed and no fallback token is available."
             exit 1
           fi
-          echo "Trusted publishing is not configured, retrying with NPM_TOKEN."
-          npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          npm publish --access public --provenance
+          echo "::warning::Trusted publishing is not set up for ultramod. Using the fallback token."
+          NODE_AUTH_TOKEN="$FALLBACK_TOKEN" npm publish --access public --provenance
       - name: Create GitHub release
+        if: env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME exists; skipping."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists; skipping."
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file .release-notes.md
+          version="${TAG#v}"
+          awk -v v="$version" '
+            /^## / { keep = (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1); next }
+            keep { print }
+          ' CHANGELOG.md > .release-notes.md
+          gh release create "$TAG" --title "$TAG" --notes-file .release-notes.md
