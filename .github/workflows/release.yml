@@ -81,7 +81,7 @@ jobs:
             exit 1
           fi
           echo "::warning::Trusted publishing is not set up for ultramod. Using the fallback token."
-          NODE_AUTH_TOKEN="$FALLBACK_TOKEN" npm publish --access public --provenance
+          NODE_AUTH_TOKEN=${FALLBACK_TOKEN} npm publish --access public --provenance
       - name: Create GitHub release
         if: env.DRY_RUN != 'true'
         env:
