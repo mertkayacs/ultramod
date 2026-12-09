@@ -47,6 +47,10 @@ export function isSecretPath(path: string, allow?: string[]): boolean {
   if (base.endsWith('.p12') || base.endsWith('.pfx')) return true
   if (base.endsWith('.jks') || base.endsWith('.keystore')) return true
   if (base === '.npmrc' || base === '.pypirc' || base === '.netrc' || base === '.git-credentials') return true
+  if (base === '.pgpass' || base.startsWith('.pgpass.')) return true
+  if (base === '.vault-token' || base.startsWith('.vault-token.')) return true
+  if (base === 'terraform.tfstate' || base.startsWith('terraform.tfstate.')) return true
+  if (p.endsWith('.config/gh/hosts.yml')) return true
   if (base.startsWith('id_rsa') || base.startsWith('id_ed25519') || base.startsWith('id_ecdsa') || base.startsWith('id_dsa')) {
     return true
   }

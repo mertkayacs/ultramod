@@ -37,6 +37,14 @@ describe('isSecretPath', () => {
     '.aws/credentials.bak',
     '.docker/config.json.backup',
     '.kube/config.old',
+    '.pgpass',
+    '.pgpass.bak',
+    '.vault-token',
+    '.vault-token.bak',
+    'terraform.tfstate',
+    'terraform.tfstate.backup',
+    '/home/u/.config/gh/hosts.yml',
+    '.config/gh/hosts.yml',
   ]
 
   const NOT_SECRET: string[] = [
@@ -57,6 +65,9 @@ describe('isSecretPath', () => {
     'app.env.example',
     '.environment',
     'notes.txt',
+    'hosts.yml',
+    'config/hosts.yml',
+    'somewhere/else/gh/hosts.yml',
   ]
 
   test('matches every secret path', () => {
