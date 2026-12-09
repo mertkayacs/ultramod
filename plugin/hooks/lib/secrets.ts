@@ -565,6 +565,9 @@ const TOKEN_PATTERNS: { kind: string; re: RegExp }[] = [
   { kind: 'stripe', re: /(?<![A-Za-z0-9_-])(?:sk|rk)_live_[A-Za-z0-9]{20,}/g },
   { kind: 'npm', re: /(?<![A-Za-z0-9_-])npm_[A-Za-z0-9]{30,}/g },
   { kind: 'huggingface', re: /(?<![A-Za-z0-9_-])hf_[A-Za-z0-9]{30,}/g },
+  { kind: 'openrouter', re: /(?<![A-Za-z0-9_-])sk-or-v1-[A-Za-z0-9_-]{20,}/g },
+  { kind: 'groq', re: /(?<![A-Za-z0-9_])gsk_[A-Za-z0-9]{20,}/g },
+  { kind: 'xai', re: /(?<![A-Za-z0-9_-])xai-[A-Za-z0-9._-]{20,}/g },
 ]
 
 const PRIVATE_BEGIN = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g

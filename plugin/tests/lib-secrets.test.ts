@@ -218,6 +218,25 @@ describe('redactSecrets', () => {
     expect(r.hits).toEqual([])
   })
 
+  test('redacts OpenRouter, Groq and xAI keys', () => {
+    const samples: [string, string][] = [
+      ['sk-or-' + 'v1-AbCdEf0123456789AbCdEf0123456789AbCdEf0123AbCdEf0123', 'openrouter'],
+      ['gsk_' + 'AbCdEf0123456789AbCdEf0123456789AbCdEf0123', 'groq'],
+      ['xai-' + 'AbCdEf0123456789AbCdEf0123456789.AbCdEf0123456789-AbCdEf', 'xai'],
+    ]
+    for (const [tok, kind] of samples) {
+      const r = redactSecrets('token ' + tok + ' end')
+      expect(r.text, kind).not.toContain(tok)
+      expect(r.hits.some((h) => h.kind === kind), kind).toBe(true)
+    }
+  })
+
+  test('leaves OpenRouter, Groq and xAI near-misses alone', () => {
+    const r = redactSecrets('sk-or- alone and sk-or-v1-short and gsk_ and gsk_short and xai- and xai-model')
+    expect(r.text).toBe('sk-or- alone and sk-or-v1-short and gsk_ and gsk_short and xai- and xai-model')
+    expect(r.hits).toEqual([])
+  })
+
   test('redacts a private key block whole', () => {
     const r = redactSecrets('-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAA\n-----END RSA PRIVATE KEY-----')
     expect(r.text).toBe('[redacted:private-key]')
