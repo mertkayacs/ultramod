@@ -84,6 +84,7 @@ Options: `Run it` / `Allow for session` / `Refuse`. In `claude -p`, on dismiss, 
 | git-clean | `git clean -f` (not dry-run) | deletes untracked files | yes |
 | git-checkout-discard | `git checkout -- .` / `git checkout .` | discards changes in the whole tree | yes |
 | git-restore-discard | `git restore .` / `git restore --staged --worktree .` | discards changes in the whole tree | yes |
+| git-forced-switch | `git checkout -f\|--force <branch>` / `git switch -f\|--force\|--discard-changes <branch>` | discards local changes while switching | yes |
 | git-push-force | `git push --force` / `-f` (not `--force-with-lease`) | overwrites remote history | no |
 | git-branch-force-delete | `git branch -D` | force deletes a branch | no |
 | git-stash-drop | `git stash drop` / `clear` | deletes stashed work | no |
