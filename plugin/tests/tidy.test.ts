@@ -17,10 +17,11 @@ interface World {
   argvs: string[][]
 }
 
-function world(init: { set?: unknown } = {}): World {
+function world(init: { set?: unknown; root?: string } = {}): World {
   resetNotifier()
   const w: World = { asked: [], askAnswer: () => 'Allow', exists: () => false, argvs: [], $: null as unknown as UltraApi }
   const state = new Map<string, unknown>([['set', init.set ?? null]])
+  const projectRoot = init.root ?? '/work/project'
   w.$ = {
     state: {
       get: async (ref: { key: string }) => ({ value: state.get(ref.key), version: 1 }),
@@ -39,7 +40,7 @@ function world(init: { set?: unknown } = {}): World {
       close: async () => undefined,
       resolve: () => { throw new Error('not needed') },
     },
-    session: { root: async () => '/work/project', cwd: async () => '/work/project', id: async () => 's1', usage: async () => ({ startedAt: 0, context: { tokens: 0, window: 200000, percent: 1 }, rateLimits: [], cost: { usd: 0 } }), model: async () => 'claude-haiku-4.5', version: async () => ({ version: '2.1.292', base: '2.1.292', builtAt: '' }), compact: async () => ({}) },
+    session: { root: async () => projectRoot, cwd: async () => projectRoot, id: async () => 's1', usage: async () => ({ startedAt: 0, context: { tokens: 0, window: 200000, percent: 1 }, rateLimits: [], cost: { usd: 0 } }), model: async () => 'claude-haiku-4.5', version: async () => ({ version: '2.1.292', base: '2.1.292', builtAt: '' }), compact: async () => ({}) },
     process: { run: async (argv: readonly string[]) => { w.argvs.push([...argv]); return { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } },
     fs: { read: async () => '', write: async () => undefined, stat: async () => ({ kind: 'file', size: 1, mtimeMs: 1, isLink: false }), exists: async (path: string) => w.exists(path) },
     store: { get: async () => undefined, set: async () => undefined, delete: async () => undefined, keys: async () => [] },
@@ -187,6 +188,24 @@ describe('tidy passes everything else through', () => {
     const w = world({ set: resolveSet({ set: 'strict' }) })
     ;(w.$ as unknown as { fs: { exists: () => Promise<boolean> } }).fs.exists = async () => { throw new Error('stat failed') }
     expect(await call(w, 'NOTES.md')).toMatchObject({ result: 'wrote' })
+    expect(w.asked).toHaveLength(1)
+  })
+})
+describe('tidy Windows project paths', () => {
+  test('allows Windows backslash and forward-slash paths under the project root', async () => {
+    const w = world({ set: resolveSet({ set: 'strict' }), root: 'C:\\work\\project' })
+    expect(await call(w, 'C:\\work\\project\\docs\\notes.md')).toMatchObject({ result: 'wrote' })
+    expect(await call(w, 'C:/work/project/docs/notes.md')).toMatchObject({ result: 'wrote' })
+    expect(w.asked).toHaveLength(0)
+  })
+  test('matches Windows drive letter case-insensitively', async () => {
+    const w = world({ set: resolveSet({ set: 'strict' }), root: 'C:\\work\\project' })
+    expect(await call(w, 'c:\\work\\project\\docs\\notes.md')).toMatchObject({ result: 'wrote' })
+    expect(w.asked).toHaveLength(0)
+  })
+  test('still asks for a Windows path outside the project root', async () => {
+    const w = world({ set: resolveSet({ set: 'strict' }), root: 'C:\\work\\project' })
+    await call(w, 'C:\\other\\docs\\notes.md')
     expect(w.asked).toHaveLength(1)
   })
 })
