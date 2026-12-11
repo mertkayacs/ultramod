@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/mertkayacs/ultramod/compare/v1.0.13...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* **guard:** ask before forced branch switches that discard local changes ([#54](https://github.com/mertkayacs/ultramod/issues/54)) ([d5fd932](https://github.com/mertkayacs/ultramod/commit/d5fd932e4450b1f3721040ea8156f78d884ea55e)), closes [#49](https://github.com/mertkayacs/ultramod/issues/49)
+* **secrets:** guard more credential files and the gh hosts file ([#43](https://github.com/mertkayacs/ultramod/issues/43)) ([9d8332a](https://github.com/mertkayacs/ultramod/commit/9d8332ad59f6e22688fd6c53a46b03663e9f64a8))
+* **secrets:** redact OpenRouter, Groq and xAI API keys ([#42](https://github.com/mertkayacs/ultramod/issues/42)) ([37146e8](https://github.com/mertkayacs/ultramod/commit/37146e834316b91d06fab3c90a61c592bd34cc53))
+
 ## 1.0.13 (2026-10-17)
 
 ### Fixes
