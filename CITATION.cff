@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "Ultra Mod: All-in-one mod pack for Claude Code"
-version: 1.0.13 # x-release-please-version
+version: 1.1.0 # x-release-please-version
 date-released: 2026-10-17
 authors:
   - family-names: Kaya
