@@ -10,7 +10,11 @@
       "changelog-path": "CHANGELOG.md",
       "package-name": "ultramod",
       "extra-files": [
-        "CITATION.cff"
+        "CITATION.cff",
+        {
+          "type": "generic",
+          "path": "plugin/hooks/core/commands.ts"
+        }
       ]
     }
   }
