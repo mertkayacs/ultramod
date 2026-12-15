@@ -18,6 +18,7 @@
   <a href="https://github.com/mertkayacs/ultramod/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/ultramod/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="Claude Code 2.1.287 or newer" src="https://img.shields.io/badge/Claude%20Code%202.1.287%2B-D97757?style=flat-square&logo=claudecode&logoColor=white">
   <a href="https://github.com/mertkayacs/ultramod"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/ultramod?style=flat-square&logo=github&color=8A6D3B"></a>
+  <a href="https://github.com/EschatiaLabs/reach-totals"><img alt="Downloads across all platforms" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FEschatiaLabs%2Freach-totals%2Fmain%2Ftotals.json&query=%24.projects.ultramod.downloads&label=downloads&style=flat-square&color=8A6D3B"></a>
   <a href="https://hol.org/registry/plugins/mertkayacs%2Fultramod"><img alt="HOL Guard trust score" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dmertkayacs%252Fultramod%26metric%3Dtrust&style=flat-square"></a>
 </p>
 
