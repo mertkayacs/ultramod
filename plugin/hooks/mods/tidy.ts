@@ -15,15 +15,30 @@ async function modSettings(api: UltraApi): Promise<UltraModSettings> {
 
 const REFUSE_TEXT = 'Put this summary in your reply instead of a new file unless the user asked for a file.'
 
+function isWindowsAbs(p: string): boolean {
+  return /^[a-zA-Z]:[\\/]/.test(p)
+}
+
 async function relativeTo(api: UltraApi, path: string): Promise<string> {
-  if (!path.startsWith('/')) return path.replace(/^\.\//, '')
-  try {
-    const root = await api.session.root()
-    if (root !== '' && path.startsWith(`${root}/`)) return path.slice(root.length + 1)
-  } catch {
-    // No root: treat the path as relative already.
+const winAbs = isWindowsAbs(path)
+if (!path.startsWith('/') && !winAbs) return path.replace(/^\.\//, '')
+try {
+  const root = await api.session.root()
+  if (root !== '') {
+    if (winAbs && isWindowsAbs(root)) {
+      const normPath = path.replace(/\\/g, '/')
+      const normRoot = root.replace(/\\/g, '/').replace(/\/+$/, '')
+      if (normPath.slice(0, normRoot.length + 1).toLowerCase() === `${normRoot.toLowerCase()}/`) {
+        return normPath.slice(normRoot.length + 1)
+      }
+    } else if (path.startsWith(`${root}/`)) {
+      return path.slice(root.length + 1)
+    }
   }
-  return path
+} catch {
+// No root: treat the path as relative already.
+}
+return path
 }
 
 export const tidy: UltraMod = {
