@@ -11,4 +11,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: mertkayacs/.github/.github/workflows/automerge.yml@e3bdb6104c44079f1cf391fd61437e86937fec8c # v2.2.0
+    uses: mertkayacs/.github/.github/workflows/automerge.yml@67885d237bc897c4136e07c502684478f170ee4e # v2.3.0
