@@ -151,6 +151,27 @@ function classifyWord(word: string | undefined): CommandKind | null {
   return DIRECT_TOOLS[unpinned(word)] ?? null
 }
 
+// npm-family options that consume the next word, so `npm --prefix web test`
+// does not read `web` as the script name.
+const NPM_VALUE_OPTIONS = ['--prefix', '--dir', '-C', '--filter', '--workspace', '-w', '--cwd']
+
+function npmPositionals(args: string[]): string[] {
+  const positionals: string[] = []
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? ''
+    if (arg === '--') {
+      positionals.push(...args.slice(i + 1))
+      break
+    }
+    if (arg.startsWith('-')) {
+      if (NPM_VALUE_OPTIONS.indexOf(arg) !== -1) i++
+      continue
+    }
+    positionals.push(arg)
+  }
+  return positionals
+}
+
 // Words that can stand before a command; a ! among them inverts its exit.
 const LEADS = ['if', 'then', 'elif', 'else', 'do', 'while', 'until', '{', 'time', '!']
 
@@ -168,21 +189,22 @@ function classifySimple(simple: string): CommandKind | null {
   const args = words.slice(1)
 
   if (NPM_FAMILY.indexOf(head) !== -1) {
-    const runIdx = args.findIndex((a) => a === 'run' || a === 'run-script')
+    const positionals = npmPositionals(args)
+    const runIdx = positionals.findIndex((a) => a === 'run' || a === 'run-script')
     if (runIdx !== -1) {
-      const k = npmFamilyKind(args[runIdx + 1])
+      const k = npmFamilyKind(positionals[runIdx + 1])
       if (k !== null) return k
     }
-    const execIdx = args.indexOf('exec')
+    const execIdx = positionals.indexOf('exec')
     if (execIdx !== -1) {
-      const k = classifyWord(args.find((a, i) => i > execIdx && !a.startsWith('-')))
+      const k = classifyWord(positionals.find((a, i) => i > execIdx && !a.startsWith('-')))
       if (k !== null) return k
     }
-    if (args[0] === 'test') return 'test'
-    const k = npmFamilyKind(args.find((a) => !a.startsWith('-')))
+    if (positionals[0] === 'test') return 'test'
+    const k = npmFamilyKind(positionals[0])
     if (k !== null) return k
     // yarn vitest run, pnpm vitest: the tool itself is the argument
-    return classifyWord(wrappedTool(words))
+    return classifyWord(wrappedTool([head, ...positionals]))
   }
 
   const direct = DIRECT_TOOLS[head]
