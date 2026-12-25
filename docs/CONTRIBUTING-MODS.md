@@ -2,7 +2,7 @@
 
 Add the method to the exact `UltraApi` type in `plugin/hooks/core/api.ts`, then add a literal forwarding closure to the same-file `createApi` helper in `plugin/hooks/register.tsx`. Keep overloads and generics from the engine declarations. Raw engine `$` cannot cross imports; mods receive only this typed facade.
 
-Add a state value type and key under `PluginState.ultramod` in `plugin/types/index.d.ts`, an atom with literal plugin/key strings in `core/state.ts`, and literal get/set branches in `createApi`. Use `read` and `update` with the facade; drawings only read. Session state resets on clear, resume and fork. Only project set/toggle preferences persist through `$.store`.
+Add a state value type and key under `PluginState.ultramod` in `plugin/types/index.d.ts`, declare the atom with literal plugin/key strings as a const in the mod file that reads and writes it — the validator rejects an atom anywhere else, a rule the code states in `plugin/hooks/mods/guard.tsx` — and add literal get/set branches in `createApi`. `core/state.ts` holds only the shared value helpers that keep one allowlist array update from replacing the other, not atoms. Use `read` and `update` with the facade; drawings only read. Session state resets on clear, resume and fork. Only project set/toggle preferences persist through `$.store`.
 
 ## Hooks and steps
 
