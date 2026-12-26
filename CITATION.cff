@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below."
 type: software
 title: "Ultra Mod: All-in-one mod pack for Claude Code"
 version: 1.1.1 # x-release-please-version
-date-released: 2026-12-13
+date-released: 2026-12-26
 authors:
   - family-names: Kaya
     given-names: Mert
