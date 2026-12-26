@@ -83,7 +83,7 @@ From the last 20 receipts: files changed (up to 30), failed commands with last e
 ## Notify
 
 ### When do I get a notification?
-When a main-loop turn takes longer than `notifyAfterSeconds` (default 30) and ends, or when Claude waits for you (guard question, tests question, classic.Notification).
+When a main-loop turn takes longer than `notifyAfterSeconds` (default 30) and ends, or when Claude waits for you (guard question, tests question, classic.Notification). An idle nudge within five minutes of a finished-turn notification stays silent (the five-minute quiet period).
 
 ### Which notifier is used?
 Detected once per session: `notify-send` (Linux), `osascript` (macOS), `powershell.exe` (Windows), fallback `$.ui.toast`. Run `/ultra doctor` to see which one is active.
@@ -133,7 +133,7 @@ Check the risk table in docs/mods.md. The patterns are precise. If a command loo
 Check the path patterns in docs/mods.md. The allowlist (.env.example etc.) is case-insensitive. Basename and known parent folders (.aws/credentials, .docker/config.json, .kube/config) are matched.
 
 ### Notifications don't appear.
-Run `/ultra doctor` to see the detected notifier. On Linux, `notify-send` must be installed. On macOS, `osascript`. On Windows, PowerShell. Fallback is a toast.
+Run `/ultra doctor` to see the detected notifier. On Linux, `notify-send` must be installed. On macOS, `osascript`. On Windows, PowerShell. Fallback is a toast. An idle nudge within five minutes of a finished-turn notification also stays silent (the five-minute quiet period), so no notification then is expected.
 
 ### Compact button doesn't appear.
 Check that compact and the HUD are enabled, and that your set has an `offerAt` threshold (85% in essentials, strict, and marathon). The button appears above the prompt when context reaches that threshold, in the terminal or Desktop app. Flow only warns; it does not offer a button.
