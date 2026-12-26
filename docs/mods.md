@@ -35,7 +35,7 @@ ctx ██████░░░░ 62% 124k/200k · 5h 41% · 7d 18%
 
 ## receipts: line under each answer
 
-Collects per main-loop turn (ignores `agentId` events, counts subagent spawns instead): files edited or written (Edit, Write, MultiEdit, NotebookEdit; successful only), shell commands with failures, test and build commands detected by pattern (npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, cargo test, mvn/gradle test, dotnet test, make test, rspec, phpunit, deno test; tsc, build scripts, cargo build, go build), each with pass/fail and its order relative to the last edit.
+Collects per main-loop turn (ignores `agentId` events, counts subagent spawns instead): files edited or written (Edit, Write, MultiEdit, NotebookEdit; successful only), shell commands with failures, test and build commands detected by pattern (npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, cargo test, mvn/gradle test, dotnet test, make test, rspec, phpunit, deno test, deno task test; tsc, build scripts, cargo build, go build), each with pass/fail and its order relative to the last edit.
 
 At `turn.complete` (main loop, not aborted) returns `{ text }` such as:
 

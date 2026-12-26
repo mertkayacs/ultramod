@@ -68,7 +68,7 @@ Mode `tools` (default): when the turn used a tool. `always`: every main-loop tur
 If the answer says "all tests pass", "tests are passing", "build succeeds", "type check passes", or "lint passes" and there is no passing run of a matching command after the last edit in that turn, the receipt appends `unverified: says tests pass, no passing test run after the last edit`. It never blocks.
 
 ### What commands count as test/build?
-npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, cargo test, mvn/gradle test, dotnet test, make test, rspec, phpunit, deno test; tsc, build scripts, cargo build, go build.
+npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, cargo test, mvn/gradle test, dotnet test, make test, rspec, phpunit, deno test, deno task test; tsc, build scripts, cargo build, go build.
 
 ## Compact
 

@@ -91,13 +91,26 @@ function wrappedTool(words: string[]): string | undefined {
         return 'mvn:' + a
       }
       return undefined
-    case 'deno':
-      return firstArg === undefined ? undefined : 'deno:' + firstArg
+    case 'deno': {
+      if (firstArg !== 'task') return firstArg === undefined ? undefined : 'deno:' + firstArg
+      const script = denoTaskName(args.slice(args.indexOf('task') + 1))
+      return script === undefined ? undefined : 'deno-task:' + script
+    }
     case 'dotnet':
       return firstArg === undefined ? undefined : 'dotnet:' + firstArg
     default:
       return undefined
   }
+}
+
+// Options of deno task that consume the next word, so `deno task --cwd web test`
+// does not read `web` as the script name.
+const DENO_TASK_VALUE_OPTIONS = [
+  '--cwd', '--config', '-c', '--filter', '-f', '--jobs', '-j', '--concurrency', '--lock', '--log-level', '-L',
+]
+
+function denoTaskName(args: string[]): string | undefined {
+  return args.find((a, i) => !a.startsWith('-') && DENO_TASK_VALUE_OPTIONS.indexOf(args[i - 1] ?? '') === -1)
 }
 
 // npx vitest@3: the version pin is not part of the tool's name. A leading @
@@ -138,6 +151,11 @@ function classifyWord(word: string | undefined): CommandKind | null {
         return t === 'test' ? 'test' : null
       case 'deno':
         if (t === 'test') return 'test'
+        if (t === 'lint') return 'lint'
+        return null
+      case 'deno-task':
+        if (t === 'test' || t === 'check') return 'test'
+        if (t === 'build') return 'build'
         if (t === 'lint') return 'lint'
         return null
       case 'dotnet':
@@ -217,8 +235,8 @@ function classifySimple(simple: string): CommandKind | null {
  * The strongest kind a command stands for (test > typecheck > build > lint),
  * or null. Covers npm/pnpm/yarn/bun run scripts, npx, vitest, jest, pytest
  * (python -m and uv run), go test, cargo test and clippy, gradlew/mvn test,
- * make test/check, rspec, phpunit, deno test, dotnet test, tsc, eslint and
- * ruff. --help answers null.
+ * make test/check, rspec, phpunit, deno test, deno task test, dotnet test,
+ * tsc, eslint and ruff. --help answers null.
  */
 export function commandKind(cmd: string): CommandKind | null {
   let best: CommandKind | null = null
