@@ -20,25 +20,25 @@ function isWindowsAbs(p: string): boolean {
 }
 
 async function relativeTo(api: UltraApi, path: string): Promise<string> {
-const winAbs = isWindowsAbs(path)
-if (!path.startsWith('/') && !winAbs) return path.replace(/^\.\//, '')
-try {
-  const root = await api.session.root()
-  if (root !== '') {
-    if (winAbs && isWindowsAbs(root)) {
-      const normPath = path.replace(/\\/g, '/')
-      const normRoot = root.replace(/\\/g, '/').replace(/\/+$/, '')
-      if (normPath.slice(0, normRoot.length + 1).toLowerCase() === `${normRoot.toLowerCase()}/`) {
-        return normPath.slice(normRoot.length + 1)
+  const winAbs = isWindowsAbs(path)
+  if (!path.startsWith('/') && !winAbs) return path.replace(/^\.\//, '')
+  try {
+    const root = await api.session.root()
+    if (root !== '') {
+      if (winAbs && isWindowsAbs(root)) {
+        const normPath = path.replace(/\\/g, '/')
+        const normRoot = root.replace(/\\/g, '/').replace(/\/+$/, '')
+        if (normPath.slice(0, normRoot.length + 1).toLowerCase() === `${normRoot.toLowerCase()}/`) {
+          return normPath.slice(normRoot.length + 1)
+        }
+      } else if (path.startsWith(`${root}/`)) {
+        return path.slice(root.length + 1)
       }
-    } else if (path.startsWith(`${root}/`)) {
-      return path.slice(root.length + 1)
     }
+  } catch {
+    // No root: treat the path as relative already.
   }
-} catch {
-// No root: treat the path as relative already.
-}
-return path
+  return path
 }
 
 export const tidy: UltraMod = {
