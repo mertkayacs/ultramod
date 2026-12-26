@@ -18,6 +18,7 @@
   <a href="https://github.com/mertkayacs/ultramod/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mertkayacs/ultramod/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <img alt="Claude Code 2.1.287 or newer" src="https://img.shields.io/badge/Claude%20Code%202.1.287%2B-D97757?style=flat-square&logo=claudecode&logoColor=white">
   <a href="https://github.com/mertkayacs/ultramod"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/ultramod?style=flat-square&logo=github&color=8A6D3B"></a>
+  <a href="https://www.npmjs.com/package/ultramod"><img alt="Ultra Mod downloads on npm" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmertkayacs%2Fmertkayacs%2Fdata%2Ftotals.json&query=%24.projects.ultramod.byPlatform.npm&label=downloads&style=flat-square&color=8A6D3B&logo=npm&logoColor=white"></a>
   <a href="https://hol.org/registry/plugins/mertkayacs%2Fultramod"><img alt="HOL Guard trust score" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dmertkayacs%252Fultramod%26metric%3Dtrust&style=flat-square"></a>
 </p>
 
@@ -43,6 +44,8 @@ Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in
 </p>
 
 ---
+
+> Want to support us? For sponsorship inquiries: **[founders@eschatialabs.com](mailto:founders@eschatialabs.com?subject=Sponsorship%20inquiry%3A%20Ultra%20Mod)**
 
 ## Why Ultra Mod
 
@@ -244,6 +247,8 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/m
 
 New here? Pick an issue labelled [good first issue](https://github.com/mertkayacs/ultramod/labels/good%20first%20issue) or [help wanted](https://github.com/mertkayacs/ultramod/labels/help%20wanted) and read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
+To take an issue, comment `/claim` on it. The first claim gets it, you can hold two assigned issues at a time across all of our projects, and you have 48 hours to open a pull request (a draft is fine) before the issue goes back to the pool. Comment `/unclaim` if you can't finish it.
+
 If Ultra Mod is useful to you, a ⭐ helps other people find it.
 
 ## License
@@ -253,3 +258,7 @@ If Ultra Mod is useful to you, a ⭐ helps other people find it.
 **More from [Mert Kaya](https://mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=more-from) and [Eschatia Labs](https://eschatialabs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=more-from):** [Deixis](https://github.com/EschatiaLabs/Deixis), [ReevesAgents](https://github.com/mertkayacs/reevesagents), [xdfdet](https://github.com/mertkayacs/xdfdet), [postkitty](https://github.com/mertkayacs/postkitty), [JevAlt](https://github.com/mertkayacs/jevalt).
 
 [![views](https://hits.sh/github.com/mertkayacs/ultramod.svg?view=today-total&style=flat-square&label=views&color=0F6B66&labelColor=1E2A38)](https://ultramod.mertkayacs.com/?utm_source=github&utm_medium=readme&utm_campaign=ultramod-repo&utm_content=views-badge)
+
+---
+
+<sub>Like this project? [Become a sponsor](mailto:founders@eschatialabs.com?subject=Sponsorship%20inquiry%3A%20Ultra%20Mod) and see your company or product here.</sub>

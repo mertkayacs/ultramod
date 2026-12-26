@@ -329,6 +329,24 @@ function isForceFlag(flag: string, next: string | undefined): boolean {
   return force
 }
 
+// git checkout -f / --force and git switch -f / --force / --discard-changes
+// throw away local changes to switch. Options end at --; in a short cluster the
+// value-taking letters (-b, -B for checkout; -c, -C for switch) swallow the rest.
+function forcesSwitch(cmd: string, rest: string[]): boolean {
+  for (const a of rest) {
+    if (a === '--') return false
+    if (isLong(a, 'force', 2)) return true
+    if (cmd === 'switch' && isLong(a, 'discard-changes', 2)) return true
+    if (a.startsWith('-') && !a.startsWith('--') && a.length > 1) {
+      for (const ch of a.slice(1)) {
+        if (ch === 'f') return true
+        if ('bBcC'.indexOf(ch) !== -1) break
+      }
+    }
+  }
+  return false
+}
+
 function checkSimple(simple: string, strict: boolean): RiskHit | null {
   const words = commandArgv(simple)
   if (words.length === 0) return null
@@ -376,6 +394,9 @@ function checkSimple(simple: string, strict: boolean): RiskHit | null {
           : hit('git-clean', 'deletes untracked files', 'git', true)
       }
       return null
+    }
+    if ((cmd === 'checkout' || cmd === 'switch') && forcesSwitch(cmd, rest)) {
+      return hit('git-forced-switch', 'discards local changes while switching', 'git', true)
     }
     if (cmd === 'checkout' || cmd === 'restore') {
       const paths = rest.filter((a) => a !== '--' && !a.startsWith('-'))

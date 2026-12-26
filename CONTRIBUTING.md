@@ -4,7 +4,7 @@ We welcome contributions. This is a short guide; the full mod-authoring docs are
 
 ## Find something to work on
 
-Start with the [good first issues](https://github.com/mertkayacs/ultramod/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/mertkayacs/ultramod/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issues, and comment on the issue before you start. Questions go to Discussions where the repository has them. Review times and the two-week release cycle are in the [general contributing guide](https://github.com/mertkayacs/.github/blob/main/CONTRIBUTING.md).
+Start with the [good first issues](https://github.com/mertkayacs/ultramod/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or the [help wanted](https://github.com/mertkayacs/ultramod/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issues. To take one, comment `/claim` on it: the first claim gets it, and a bot assigns it to you. You can hold two assigned issues at a time across all of our projects. Open a pull request within 48 hours (a draft is fine), or the issue goes back to the pool. Comment `/unclaim` if you can't finish it. Questions go to Discussions where the repository has them. Review times and the two-week release cycle are in the [general contributing guide](https://github.com/mertkayacs/.github/blob/main/CONTRIBUTING.md).
 
 ## Quick start
 
@@ -48,8 +48,8 @@ By contributing, you agree that your contributions will be licensed under the MI
 **Pace**
 
 - We publish a release every two weeks. Small fixes can ship in between.
-- Keep pull requests short: one fix or one small feature each. If a pull request mixes unrelated changes, I will ask you to split it.
-- Simple fixes are welcome without an issue. For anything bigger, open an issue first and wait for a go before you write code.
+- Big pull requests are welcome, including a complete feature with its tests and docs. Keep unrelated changes in separate pull requests, so one open question doesn't hold up the rest.
+- Simple fixes are welcome without an issue. For a big feature, a short issue first helps us agree on the approach before you put in the hours.
 
 **Safety**
 
