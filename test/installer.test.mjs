@@ -432,6 +432,25 @@ test('install runs the planned commands and prints the three lines', { skip: !PO
   ]);
 });
 
+test('install stops when the marketplace query fails and runs no plan', { skip: !POSIX }, () => {
+  const { env, log } = stubEnv({ STUB_MARKETPLACE_EXIT: '2' });
+  const result = runCli(['install'], env);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^Could not list marketplaces \(exit 2\): claude plugin marketplace list$/m);
+  assert.match(result.stderr, /^marketplace query failed$/m);
+  assert.equal(result.stdout, '');
+  assert.deepEqual(readLog(log), ['--version', 'plugin marketplace list']);
+});
+
+test('install --dry-run stops on a failed marketplace query as well', { skip: !POSIX }, () => {
+  const { env, log } = stubEnv({ STUB_MARKETPLACE_EXIT: '2' });
+  const result = runCli(['install', '--dry-run'], env);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^Could not list marketplaces \(exit 2\)/m);
+  assert.doesNotMatch(result.stdout, /Would run:/);
+  assert.deepEqual(readLog(log), ['plugin marketplace list']);
+});
+
 test('uninstall --dry-run prints both commands and runs nothing', { skip: !POSIX }, () => {
   const { env, log } = stubEnv();
   const result = runCli(['uninstall', '--dry-run'], env);

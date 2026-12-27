@@ -290,9 +290,16 @@ function cmdInstall({ dryRun }) {
     }
   }
 
-  const marketplaces = parseMarketplaceList(
-    capture(claude.name, ['plugin', 'marketplace', 'list']).stdout,
-  );
+  const probe = capture(claude.name, ['plugin', 'marketplace', 'list']);
+  // The plan depends on the answer: a failed query is not an absent marketplace.
+  if (!probe.ok) {
+    const query = formatCommand([claude.name, 'plugin', 'marketplace', 'list']);
+    err(`Could not list marketplaces (exit ${probe.status ?? 'error'}): ${query}`);
+    const reason = probe.stderr.trim();
+    if (reason) err(reason);
+    return 1;
+  }
+  const marketplaces = parseMarketplaceList(probe.stdout);
   const plan = installPlan(claude.name, marketplaces.includes(MARKETPLACE_NAME));
   printPlan(plan, { dryRun });
   if (dryRun) return 0;
