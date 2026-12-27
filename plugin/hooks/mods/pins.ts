@@ -26,7 +26,14 @@ async function loadPins(api: UltraApi, path: string, fresh = false): Promise<str
       const hit = cache.get(path)
       if (hit && hit.mtimeMs === stat.mtimeMs) return hit.text
     }
-    const text = await api.fs.read(path).catch(() => '')
+    let text: string
+    try {
+      text = await api.fs.read(path)
+    } catch {
+      // Do not cache a failed read under this mtime: the next prompt must
+      // retry, or one transient failure hides unchanged pins all session.
+      return ''
+    }
     cache.set(path, { mtimeMs: stat.mtimeMs, text })
     return text
   } catch {
