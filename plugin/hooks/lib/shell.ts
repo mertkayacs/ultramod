@@ -718,23 +718,27 @@ export function shellInvocation(simple: string): ShellRun | null {
   let dashC = false
   for (let i = 1; i < words.length; i++) {
     const w = words[i] ?? ''
-    if (w === '--') {
+    if (w === '--' || (w === '-' && dashC)) {
       const next = words[i + 1]
       if (dashC) return next === undefined ? null : { kind: 'body', body: next }
       return next === undefined || stdin ? { kind: 'stdin' } : script(next)
     }
     // these take an option name or a file
-    if (w === '--rcfile' || w === '--init-file') {
+    if (/^--?(rcfile|init-file)$/.test(w)) {
       i++
       continue
     }
-    if (w === '-') return dashC ? null : { kind: 'stdin' }
+    if (w === '-') return { kind: 'stdin' }
+    // bash also takes its long options with a single dash
+    if (/^-(login|noediting|noprofile|norc|posix|restricted|verbose)$/.test(w)) continue
     if (/^[-+][a-zA-Z]+$/.test(w)) {
       const minus = w.startsWith('-')
-      // each o or O in a short option word consumes one following argument
-      const argCount = (w.match(/[oO]/g) ?? []).length
-      if (minus && w.includes('c')) dashC = true
-      if (minus && w.includes('s')) stdin = true
+      // zsh reads the rest of the word after o as the option name: -opipefail
+      const flags = head === 'zsh' ? w.replace(/o.+$/, 'o') : w
+      // each o or O consumes one following argument, in zsh only an o at the end
+      const argCount = head === 'zsh' ? Number(w.endsWith('o') && flags === w) : (w.match(/[oO]/g) ?? []).length
+      if (minus && flags.includes('c')) dashC = true
+      if (minus && flags.includes('s')) stdin = true
       i += argCount
       continue
     }

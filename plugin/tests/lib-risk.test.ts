@@ -842,6 +842,11 @@ describe('joined shell options containing o or O (#127)', () => {
       'sudo bash -eO extglob -c "rm -rf ~"',
       'bash -o pipefail -c "rm -rf ~"',
       'bash -lc "rm -rf ~"',
+      'bash -login -c "rm -rf ~"',
+      'bash -noprofile -norc -c "rm -rf ~"',
+      'zsh -opipefail -c "rm -rf ~"',
+      'zsh -eopipefail -c "rm -rf ~"',
+      'bash -c - "rm -rf ~"',
     ]) {
       expect(classifyCommand(cmd)?.id, cmd).toBe('rm-recursive')
     }
