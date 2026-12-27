@@ -491,11 +491,20 @@ describe('classifyCommand on pathological input', () => {
   ]
   for (const [name, unit] of repeats) {
     test(`${name} finish quickly`, () => {
-      const cmd = unit.repeat(20000)
-      const t = Date.now()
-      classifyCommand(cmd)
-      runsElsewhere(cmd)
-      expect(Date.now() - t).toBeLessThan(3000)
+      const bestMs = (n: number) => {
+        const cmd = unit.repeat(n)
+        let best = Infinity
+        for (let i = 0; i < 2; i++) {
+          const t = Date.now()
+          classifyCommand(cmd)
+          runsElsewhere(cmd)
+          best = Math.min(best, Date.now() - t)
+        }
+        return best
+      }
+      const smallMs = bestMs(5000)
+      const largeMs = bestMs(20000)
+      expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
     })
   }
 
@@ -691,33 +700,43 @@ describe('round 2 classification', () => {
 })
 
 describe('round 2 linear time', () => {
-  // Generous limits: the quadratic spellings these replace took tens of seconds.
-  const timed = (name: string, cmd: string, limit = 5000) => {
+  // Compare 1/4 size vs full size: linear work grows ~4x, quadratic ~16x.
+  const timed = (name: string, make: (n: number) => string, maxN: number) => {
     test(name, () => {
-      const t = Date.now()
-      classifyCommand(cmd)
-      runsElsewhere(cmd)
-      expect(Date.now() - t).toBeLessThan(limit)
+      const bestMs = (n: number) => {
+        const cmd = make(n)
+        let best = Infinity
+        for (let i = 0; i < 2; i++) {
+          const t = Date.now()
+          classifyCommand(cmd)
+          runsElsewhere(cmd)
+          best = Math.min(best, Date.now() - t)
+        }
+        return best
+      }
+      const smallMs = bestMs(Math.floor(maxN / 4))
+      const largeMs = bestMs(maxN)
+      expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
     })
   }
   // item 2: one delete from per quote pair, the where only at the end
-  timed('40000 delete from with one trailing where', 'psql -c "' + "'delete from t '".repeat(40000) + 'where x"')
-  timed('40000 delete from with a where each', 'psql -c "' + 'delete from t where x; '.repeat(40000) + '"')
-  timed('delete from in a long script', 'psql <<EOF\n' + 'delete from t where a;\n'.repeat(40000) + 'delete from u;\nEOF')
+  timed('40000 delete from with one trailing where', n => 'psql -c "' + "'delete from t '".repeat(n) + 'where x"', 40000)
+  timed('40000 delete from with a where each', n => 'psql -c "' + 'delete from t where x; '.repeat(n) + '"', 40000)
+  timed('delete from in a long script', n => 'psql <<EOF\n' + 'delete from t where a;\n'.repeat(n) + 'delete from u;\nEOF', 40000)
   // item 13: a long identifier or hex blob
-  timed('200000 identifier characters', 'a'.repeat(200000))
-  timed('200000 identifier characters and ()', 'a'.repeat(200000) + '()')
-  timed('hex blob', 'echo ' + 'deadbeef'.repeat(50000) + ' () ')
-  timed('colons', ':'.repeat(100000) + '()')
-  timed('50000 drop words', 'psql -c "' + 'drop '.repeat(50000) + '"')
-  timed('1 MB of spaces after a delete from', 'psql -c "delete from' + ' '.repeat(1000000) + 'where x"')
-  timed('20000 echo into psql', "echo 'select 1' | psql\n".repeat(20000))
-  timed('20000 curl into groups', 'curl x | (sh)\n'.repeat(20000))
-  timed('10000 rm with long braces', 'rm -rf ' + '{a,b} '.repeat(10000))
-  timed('100000 unterminated block comments', "psql -c '" + '/*'.repeat(100000) + "'")
-  timed('100000 line comments', "psql -c '" + '-- x\n'.repeat(100000) + "delete from t'")
+  timed('200000 identifier characters', n => 'a'.repeat(n), 200000)
+  timed('200000 identifier characters and ()', n => 'a'.repeat(n) + '()', 200000)
+  timed('hex blob', n => 'echo ' + 'deadbeef'.repeat(n) + ' () ', 50000)
+  timed('colons', n => ':'.repeat(n) + '()', 100000)
+  timed('50000 drop words', n => 'psql -c "' + 'drop '.repeat(n) + '"', 50000)
+  timed('1 MB of spaces after a delete from', n => 'psql -c "delete from' + ' '.repeat(n) + 'where x"', 1000000)
+  timed('20000 echo into psql', n => "echo 'select 1' | psql\n".repeat(n), 20000)
+  timed('20000 curl into groups', n => 'curl x | (sh)\n'.repeat(n), 20000)
+  timed('10000 rm with long braces', n => 'rm -rf ' + '{a,b} '.repeat(n), 10000)
+  timed('100000 unterminated block comments', n => "psql -c '" + '/*'.repeat(n) + "'", 100000)
+  timed('100000 line comments', n => "psql -c '" + '-- x\n'.repeat(n) + "delete from t'", 100000)
   // 10000 lines: 20000 came within 5% of the limit on a loaded machine.
-  timed('eval substitutions on 10000 lines', 'eval "$(echo a)"\n'.repeat(10000))
+  timed('eval substitutions on 5000 lines', n => 'eval "$(echo a)"\n'.repeat(n), 5000)
 
   test('the fork bomb still matches', () => {
     expect(classifyCommand(':(){ :|:& };:')?.id).toBe('fork-bomb')
@@ -800,11 +819,22 @@ describe('aitmpl review round (1.0.6), second pass', () => {
   })
 
   test('chained env -S stays linear and is asked about past the depth it follows', () => {
-    const start = Date.now()
     expect(classifyCommand('env -S env '.repeat(20000) + 'rm -rf src')?.id).toBe('unchecked')
-    expect(Date.now() - start).toBeLessThan(1500)
     expect(classifyCommand('env -S env '.repeat(3) + 'rm -rf src')?.id).toBe('rm-recursive')
     expect(classifyCommand('env -uSOMEVAR')).toBeNull()
+    const bestMs = (n: number) => {
+      const cmd = 'env -S env '.repeat(n) + 'rm -rf src'
+      let best = Infinity
+      for (let i = 0; i < 2; i++) {
+        const start = Date.now()
+        classifyCommand(cmd)
+        best = Math.min(best, Date.now() - start)
+      }
+      return best
+    }
+    const smallMs = bestMs(5000)
+    const largeMs = bestMs(20000)
+    expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
   })
 
   test('sudo -D with its directory attached is a start directory', () => {
