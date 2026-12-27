@@ -2,6 +2,8 @@ import type { Args, EventResult, On, ToolCallArgs } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { UltraApi } from '../hooks/core/api'
 import { REFUSED, checkTool, maskRow, turnComplete, turnStart, watchTool } from '../hooks/core/runtime'
+import { createSets, projectKey } from '../hooks/core/sets'
+import { createHud } from '../hooks/mods/hud'
 import type { ModId, ToolResult, UltraMod } from '../hooks/core/mod'
 import { createDriver, standIn } from './drive'
 
@@ -134,6 +136,68 @@ test('a failed HUD start and completion leave the mods running', async () => {
   await turnStart(api, runtime, { turnId: 'main', text: '' } as Args<'turn.start'>)
   expect(await turnComplete(api, runtime, { turnId: 'main', answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as Args<'turn.complete'>)).toBe('receipt survived')
   expect(seen).toEqual(['start', 'complete'])
+})
+
+test('turnStart loads the active project set before starting the HUD timer', async () => {
+  const saved: Record<string, unknown> = {
+    [projectKey('/hud-off')]: { set: 'quiet' },
+    [projectKey('/hud-on')]: { set: 'essentials' },
+  }
+  const held = new Map<string, { value: unknown; version: number }>()
+  const control = { root: '/hud-off' }
+  let activeTimers = 0
+  let startedTimers = 0
+  const hudApi = {
+    session: { root: async () => control.root },
+    store: {
+      get: async (key: string) => saved[key],
+      set: async (key: string, value: unknown) => { saved[key] = value },
+    },
+    state: {
+      get: async (ref: { key: string }) => held.get(ref.key) ?? { value: undefined, version: 0 },
+      set: async (ref: { key: string }, value: unknown) => {
+        const version = (held.get(ref.key)?.version ?? 0) + 1
+        held.set(ref.key, { value, version })
+        return { isSet: true, version }
+      },
+    },
+    clock: {
+      now: async () => 1_000,
+      every: () => {
+        activeTimers += 1
+        startedTimers += 1
+        let cancelled = false
+        return {
+          cancel: () => {
+            if (!cancelled) {
+              cancelled = true
+              activeTimers -= 1
+            }
+          },
+        }
+      },
+    },
+  } as unknown as UltraApi
+
+  const sets = createSets()
+  const hud = createHud(sets)
+  const runtime = { sets, hud, mods: [] }
+
+  // Load the HUD-off project first.
+  await turnStart(hudApi, runtime, { turnId: 't1', text: '' } as Args<'turn.start'>)
+  expect(activeTimers).toBe(0)
+  expect(startedTimers).toBe(0)
+
+  // Moving to a HUD-on project starts the timer on the very first turn there.
+  control.root = '/hud-on'
+  await turnStart(hudApi, runtime, { turnId: 't2', text: '' } as Args<'turn.start'>)
+  expect(activeTimers).toBe(1)
+  expect(startedTimers).toBe(1)
+
+  // Moving back to a HUD-off project leaves no timer running on the very first turn.
+  control.root = '/hud-off'
+  await turnStart(hudApi, runtime, { turnId: 't3', text: '' } as Args<'turn.start'>)
+  expect(activeTimers).toBe(0)
 })
 
 test('a turn line goes after a line a plugin beneath added, never over the answer', async () => {
