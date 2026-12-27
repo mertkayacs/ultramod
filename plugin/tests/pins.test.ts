@@ -202,6 +202,21 @@ describe('pins caches user pins by mtime', () => {
     expect(w.readCalls).toEqual([USER])
   })
 
+  test('a failed user file read is retried on the next prompt at the same mtime', async () => {
+    const w = world()
+    w.files.set(USER, '- rule\n')
+    w.stats.set(USER, { mtimeMs: 7 })
+    w.unreadable.add(USER)
+    expect(await compose(w)).toEqual({ sections: ENGINE_SECTIONS })
+    expect(w.readCalls).toEqual([USER])
+    w.unreadable.delete(USER)
+    const answer = await compose(w)
+    expect(answer.sections.at(-1)?.text).toContain('- rule')
+    expect(w.readCalls).toEqual([USER, USER])
+    await compose(w)
+    expect(w.readCalls).toEqual([USER, USER])
+  })
+
   test('a changed user file mtime re-reads', async () => {
     const w = world()
     w.files.set(USER, '- rule one\n')
