@@ -37,7 +37,7 @@
   </picture>
 </p>
 
-Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in one install. You get a HUD with your usage limits and context above the prompt, a receipt under every answer, a guard with undo for `rm -rf` and `git reset --hard`, and protection for `.env` files and secrets. The other six mods check test edits, send desktop notifications, warn before the context fills, break retry loops, keep pinned rules in the prompt and ask before new notes files. Five sets switch every mod at once, and the `/ultra` pane changes any single one.
+Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in one install. You get a HUD with your usage limits and context above the prompt, receipts that track what ran (shown by default after any turn that used a tool; `always`, `issues`, and `off` receipt display modes are also available), a guard with undo for `rm -rf` and `git reset --hard`, and protection for `.env` files and secrets. The other six mods check test edits, send desktop notifications, warn before the context fills, break retry loops, keep pinned rules in the prompt and ask before new notes files. Five sets switch every mod at once, and the `/ultra` pane changes any single one.
 
 <p align="center">
   <a href="https://github.com/mertkayacs/ultramod/graphs/contributors"><img src="https://contrib.rocks/image?repo=mertkayacs/ultramod" alt="Avatars of the people who contributed to Ultra Mod"></a>
@@ -71,7 +71,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/hud-receipts.webp" alt="An answer saying npm test passes, the receipt under it reading 1 cmd, tests passed, 2s, and the HUD row with context at 3 percent and the 5-hour and 7-day limits with their reset times">
       <h3>HUD and receipts</h3>
-      Your limits and their reset times sit above the prompt, and every answer gets a line with what ran.
+      Your limits and their reset times sit above the prompt, and a receipt line shows what ran after a turn that used a tool.
     </td>
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/guard.webp" alt="The guard question before git reset --hard with the options Run it, Allow for session and Refuse, and a notification that the project needs you">
