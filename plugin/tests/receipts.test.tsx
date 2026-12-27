@@ -63,6 +63,21 @@ test('a turn counts files, commands, failures, duration and cost delta', async (
   ])
 })
 
+test('receipts format positive and negative sub-cent cost deltas as <$0.01', async ($, on) => {
+  const { usage } = world(on)
+  await start($, 't-pos')
+  await $.tool.call(edit('/work/a.ts'))
+  usage.cost!.usd = 0.103
+  const pos = await finish($, 't-pos', 'done')
+  expect(pos.text).toContain('+<$0.01')
+
+  await start($, 't-neg')
+  await $.tool.call(edit('/work/b.ts'))
+  usage.cost!.usd = 0.1
+  const neg = await finish($, 't-neg', 'done')
+  expect(neg.text).toContain('-<$0.01')
+})
+
 test('subagent turns and subagent tool calls stay out of the receipt', async ($, on) => {
   const { stored } = world(on)
   await start($, 't1')
@@ -255,3 +270,49 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await ui.unmount()
   })
 }
+
+const receiptCmd = (args: string) => ({
+  command: 'ultra',
+  args,
+  origin: { kind: 'composer' as const },
+  presentation: { isFullscreen: false, columns: 100 },
+})
+
+test('/ultra receipts lists history newest first, inspects one entry, and dumps JSON', { options: { set: 'strict' } }, async ($, on) => {
+  const { usage, results } = world(on)
+  expect((await $.command.run(receiptCmd('receipts'))).text).toBe('No receipts recorded yet.')
+  expect(JSON.parse((await $.command.run(receiptCmd('receipts json'))).text ?? '')).toEqual([])
+
+  await start($, 'first')
+  await $.tool.call(edit('/work/a.ts'))
+  results.push({ isError: true, text: 'AssertionError: bad value\ntrace' })
+  await $.tool.call(bash('npm test'))
+  usage.cost!.usd = 0.25
+  await finish($, 'first', 'All tests pass.', { durationMs: 65_000 })
+
+  await start($, 'second')
+  await $.tool.call(edit('/work/b.ts'))
+  await finish($, 'second', 'Done.', { durationMs: 2_000 })
+
+  const list = (await $.command.run(receiptCmd('receipts'))).text ?? ''
+  expect(list).toMatch(/^Receipts, newest first:/m)
+  expect(list).toMatch(/^1\s+.*receipt · 1 file · 2s/m)
+  expect(list).toMatch(/^2\s+.*receipt · 1 file · 1 cmd \(1 failed\) · tests failed · 1m05s/m)
+
+  const detail = (await $.command.run(receiptCmd('receipts 2'))).text ?? ''
+  expect(detail).toContain('Duration: 1m05s')
+  expect(detail).toContain('Cost: +$0.15')
+  expect(detail).toContain('/work/a.ts')
+  expect(detail).toContain('[failed] npm test: AssertionError: bad value')
+  expect(detail).toContain('says tests pass, no passing test run after the last edit')
+
+  expect((await $.command.run(receiptCmd('receipts 9'))).text).toBe('Choose a receipt number from /ultra receipts (1 to 2).')
+  expect((await $.command.run(receiptCmd('receipts nope'))).text).toBe('Choose a receipt number from /ultra receipts (1 to 2).')
+
+  const json = JSON.parse((await $.command.run(receiptCmd('receipts json'))).text ?? '')
+  expect(json).toHaveLength(2)
+  expect(json[0].turnId).toBe('second')
+  expect(json[1].turnId).toBe('first')
+  expect(json[1].files).toEqual(['/work/a.ts'])
+  expect(json[1].commands[0].error).toBe('AssertionError: bad value')
+})

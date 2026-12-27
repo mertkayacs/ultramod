@@ -9,7 +9,7 @@ One row, width-adaptive. Segments drop from the end when narrow.
 **Segments (priority order):**
 
 1. Context: 10-cell bar plus `62% 124k/200k`. Colour by threshold: under 60 normal, 60–80 warning, 80+ error.
-2. Limits: `5h 41% resets 2h13m` and `7d 18% resets 3d4h` (time until `resetsAt`; the short form drops `resets <time>`). Hidden when `rateLimits` is empty.
+2. Limits: `5h 41% resets 2h13m` and `7d 18% resets 3d4h` (time until `resetsAt`; the short form drops `resets <time>`). Any other rate-limit `kind` replaces underscores and hyphens with spaces (e.g. `some_new_limit` becomes `some new limit`). Hidden when `rateLimits` is empty.
 3. Turn: while a turn runs, `1m12s 3 edits 2 cmds`. Idle, the last turn's time.
 4. Cost: `$1.84` session total.
 5. Model: short model name from `$.session.model()`.
@@ -92,7 +92,8 @@ Options: `Run it` / `Allow for session` / `Refuse`. In `claude -p`, on dismiss, 
 | sql-drop | `drop database\|schema\|table` | drops a database object | no |
 | sql-truncate | `truncate table` | empties a table | no |
 | sql-delete-all | `delete from` without `where` | deletes every row of a table | no |
-| docker-prune | `docker system prune` / `docker volume rm\|prune` | prunes docker objects | no |
+| docker-prune | `docker system\|image\|container\|builder\|network prune` | prunes docker objects | no |
+| docker-volume-rm | `docker volume rm\|prune` | deletes docker volumes | no |
 | kubectl-delete | `kubectl delete` | deletes a cluster object | no |
 | terraform-destroy | `terraform destroy` / `tofu destroy` | destroys infrastructure | no |
 | chmod-777-recursive | `chmod -R 777` / symbolic world-writable recursive | opens everything to all users | no |
@@ -122,7 +123,7 @@ Options: `Run it` / `Allow for session` / `Refuse`. In `claude -p`, on dismiss, 
 
 **Undo net:** When the command is a destructive git or rm command inside a git work tree and the user picks `Run it`, first saves a snapshot of the work tree (untracked files included) without touching the index or work tree (temporary index via `GIT_INDEX_FILE`, `git add -A`, `write-tree`, `commit-tree`, then `update-ref refs/worktree/ultramod/snapshots/<iso-time>`). The question tells the user a snapshot will be saved.
 
-`/ultra undo` lists snapshots (newest first, up to 20). `/ultra undo <n>` restores one into the work tree after a confirm (`git restore --source=<sha> --worktree -- .`), never deleting newer files.
+`/ultra undo` lists snapshots (newest first, up to 20). `/ultra undo <n>` restores one into the work tree after a confirm by loading the snapshot into a temporary index (`git read-tree <sha>`) and writing it with `git checkout-index --all --force`, keeping files created after the snapshot.
 
 `/ultra allow <risk id>` allows one risk id for the rest of the session.
 
@@ -142,7 +143,7 @@ Blocks reads of secret files by Read, Edit, Write, MultiEdit, NotebookEdit, Grep
 - `.aws/credentials`, `.docker/config.json`, `.kube/config`
 - `*credentials*.json`, `*secret*.{json,yml,yaml}` (configurable allowlist)
 
-Bash `env` and `printenv` with no arguments are refused in strict, allowed in essentials.
+In strict (allowed in essentials), Bash environment dumps are refused: bare `env`, `printenv`, `set`, `export`, and `export -p`, plus null-separated `env -0`, `printenv -0`, and `printenv --null`. Named or configured forms such as `printenv HOME`, `set -e`, and `export PATH=/usr/bin` (and `env -i`/`--ignore-environment`, `--help`, `--version`) remain allowed.
 
 **Deny texts:**
 
@@ -201,7 +202,7 @@ Desktop notification when a main-loop turn that took longer than `notifyAfterSec
 
 **Body:** `<project folder> finished in 2m14s` or `<project folder> needs you: <short reason>`
 
-**Notifiers (detected once per session):** Linux `notify-send`, macOS `osascript`, Windows PowerShell toast, fallback `$.ui.toast`. Optional soft chime via `$.audio.play` with a clip the notifier builds itself, so no binary asset has to survive an install (on in essentials). Never more than one notification per 10 seconds.
+**Notifiers (detected once per session):** Linux `notify-send`, macOS `osascript`, Windows PowerShell toast, fallback `$.ui.toast`. Optional soft chime via `$.audio.play` with a clip the notifier builds itself, so no binary asset has to survive an install (on in essentials). Never more than one notification per 10 seconds. An idle nudge within five minutes of a finished-turn notification stays silent: a five-minute quiet period after each finished-turn notification.
 
 ---
 
@@ -229,6 +230,11 @@ Unverified claims:
 
 Keep the current task, the decisions made and the next steps.
 ```
+
+**Commands:**
+
+- `/ultra compact` runs receipt-aware compaction immediately at any context level (including in `flow` mode, where no button is shown).
+- `/ultra compact preview` prints the exact instructions built from the stored receipts without compacting.
 
 **Modes:** `warn+offer` (essentials), `warn` (flow), `auto` (marathon), `off` (quiet).
 

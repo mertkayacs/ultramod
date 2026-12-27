@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.1](https://github.com/mertkayacs/ultramod/compare/v1.1.0...v1.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **claims:** classify deno task runs in receipts ([#84](https://github.com/mertkayacs/ultramod/issues/84)) ([f07cfbe](https://github.com/mertkayacs/ultramod/commit/f07cfbecad5b9f87e1b23e3f23539b941220c9cb))
+* **claims:** skip package manager option values when classifying commands ([#69](https://github.com/mertkayacs/ultramod/issues/69)) ([24ba23b](https://github.com/mertkayacs/ultramod/commit/24ba23bfca0139186d37a1056823f2a489b10766))
+* **claims:** skip uv option values in receipts ([#85](https://github.com/mertkayacs/ultramod/issues/85)) ([64ce8fb](https://github.com/mertkayacs/ultramod/commit/64ce8fbb64df44878f417f0233d18bdad1f42ba0))
+* **tidy:** support Windows project paths in relativeTo ([#53](https://github.com/mertkayacs/ultramod/issues/53)) ([1901954](https://github.com/mertkayacs/ultramod/commit/190195464da484c3f493fef8d8642ebc661e592d))
+
 ## [1.1.0](https://github.com/mertkayacs/ultramod/compare/v1.0.13...v1.1.0) (2026-12-13)
 
 

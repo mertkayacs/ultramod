@@ -35,7 +35,7 @@ function world(on: On, set?: UltraSet) {
     state.allow = e.value as typeof state.allow
     return next(e)
   })
-  on('tool.check', () => state.verdict)
+  on('tool.check', ($, e) => (String(e.tool) === 'AskUserQuestion' ? { decision: 'allow' } : state.verdict))
   on('process.run', ($, e) => {
     // The away notification probes the platform as soon as a dialog opens; it is not part of the git sequence.
     if (['uname', 'which', 'notify-send'].includes(String(e.argv[0]))) return bad()
@@ -231,13 +231,21 @@ test('a failing settings read refuses the command (fail closed)', async ($, on) 
 
 test('/ultra allow lists ids, allows one and defers paths', async ($, on) => {
   const { state } = world(on)
-  expect((await $.command.run(command('allow'))).text).toMatch(/No risk ids are allowed this session/)
+  expect((await $.command.run(command('allow'))).text).toMatch(/No risk ids or secret paths are allowed this session/)
   expect((await $.command.run(command('allow git-clean'))).text).toBe('git-clean is allowed for this session.')
   expect(state.allow).toEqual({ risks: ['git-clean'], paths: [] })
   expect((await $.command.run(command('allow'))).text).toBe('Allowed this session: git-clean')
   const path = await $.command.run(command('allow src/a.ts'))
   expect(path.text).not.toMatch(/allowed for this session/)
   expect(state.allow).toEqual({ risks: ['git-clean'], paths: [] })
+})
+
+test('/ultra allow lists both risk ids and secret paths', async ($, on) => {
+  const { state } = world(on, resolveSet({ set: 'essentials' }))
+  expect((await $.command.run(command('allow git-clean'))).text).toBe('git-clean is allowed for this session.')
+  expect((await $.command.run(command('allow .env.production'))).text).toBe('Secrets: .env.production is allowed for this session.')
+  expect(state.allow).toEqual({ risks: ['git-clean'], paths: ['.env.production'] })
+  expect((await $.command.run(command('allow'))).text).toBe('Allowed this session: git-clean, .env.production')
 })
 
 // Round 2: a name with no slash is still a file when it has a dot or names a secret file.

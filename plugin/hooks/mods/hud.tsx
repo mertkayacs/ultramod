@@ -36,7 +36,11 @@ export async function hudRow(api: UltraApi, e: Frozen<RenderInput<'AbovePrompt' 
   const hasContext = percent !== undefined || usage.context.tokens !== undefined
   const tail: { text: string; color?: ContextColor; dim?: boolean }[] = []
   const limits = usage.rateLimits.map(limit => {
-    const label = limit.kind === 'five_hour' ? '5h' : limit.kind === 'seven_day' ? '7d' : limit.kind
+    const label = limit.kind === 'five_hour'
+      ? '5h'
+      : limit.kind === 'seven_day'
+        ? '7d'
+        : limit.kind.replace(/[_-]+/g, ' ')
     const reset = limit.resetsAt === undefined ? NaN : Date.parse(limit.resetsAt)
     const short = `${label} ${limit.percentUsed}%`
     return { short, full: `${short}${Number.isFinite(reset) ? ` resets ${fmtCountdown(reset - now)}` : ''}`,

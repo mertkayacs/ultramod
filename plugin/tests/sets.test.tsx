@@ -109,7 +109,25 @@ test('/ultra set switches live, persists by project root, and rejects unknown na
   const before = states.length
   expect((await $.command.run(command('set missing'))).text).toMatch(/Choose a set/)
   expect(states.length).toBe(before)
-  expect((await $.command.run(command('sets'))).text).toBe('essentials\nstrict\nflow\nmarathon\nquiet')
+  expect((await $.command.run(command('sets'))).text).toBe([
+    'essentials: Everyday work. Asks before risky commands, shows receipts.',
+    'strict: Production code. A receipt every turn, env dumps blocked.',
+    'flow: Fewest interruptions. Compact HUD, receipts on issues.',
+    'marathon: Long unattended runs. Refuses risky commands, auto-compacts.',
+    'quiet: Safety only, nothing drawn. Guard, secrets and pins only.',
+  ].join('\n'))
+})
+
+test('/ultra sets <name> lists all ten mods without switching and rejects unknown names', async ($, on) => {
+  const { saved } = world(on, { [projectKey('/work')]: { set: 'essentials' } })
+  const text = (await $.command.run(command('sets marathon'))).text ?? ''
+  expect(text.split('\n')).toHaveLength(10)
+  expect(text).toMatch(/^guard: on \(deny\)$/m)
+  expect(text).toMatch(/^compact: on \(auto\)$/m)
+  expect(text).toMatch(/^tidy: on \(deny\)$/m)
+  expect(text).toMatch(/^hud: on \(full\)$/m)
+  expect(saved.get(projectKey('/work'))).toEqual({ set: 'essentials' })
+  expect((await $.command.run(command('sets nope'))).text).toBe('Choose a set: essentials, strict, flow, marathon, quiet.')
 })
 
 for (const surface of ['terminal', 'desktop'] as const) {
@@ -215,10 +233,29 @@ test('/ultra doctor prints each mod live state and mode, never the stale placeho
   expect(result.text).toMatch(/^guard: on \(deny\)$/m)
   expect(result.text).toMatch(/^tests: on \(deny\)$/m)
   expect(result.text).toMatch(/^tidy: on \(deny\)$/m)
-  expect(result.text).toMatch(/^notify: on \(on\)$/m)
+  expect(result.text).toMatch(/^notify: on \(on\) · 30s · sound off$/m)
+  expect(result.text).toMatch(/^compact: on \(auto\) · warnAt 70% · offerAt 85% · autoAt 88%$/m)
   // An override can switch a mod off while its mode stays what the set picked.
   expect(result.text).toMatch(/^hud: off \(full\)$/m)
   expect(result.text).toMatch(/^receipts: on \(tools\)$/m)
+})
+
+test('/ultra doctor reports sound on when the set and options allow it', { options: { notifyAfterSeconds: 12 } }, async ($, on) => {
+  world(on, { [projectKey('/work')]: { set: 'essentials' } })
+  on('session.version', () => ({ value: { version: '2.1.292', base: '2.1.292', builtAt: 'test' } }))
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const result = await $.command.run(command('doctor'))
+  expect(result.text).toMatch(/^notify: on \(on\) · 12s · sound on$/m)
+})
+
+test('/ultra doctor reflects configured notify thresholds and omits unset compact thresholds', { options: { notifyAfterSeconds: 12, sound: false } }, async ($, on) => {
+  world(on, { [projectKey('/work')]: { set: 'flow' } })
+  on('session.version', () => ({ value: { version: '2.1.292', base: '2.1.292', builtAt: 'test' } }))
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const result = await $.command.run(command('doctor'))
+  expect(result.text).toMatch(/^notify: on \(on\) · 12s · sound off$/m)
+  expect(result.text).toMatch(/^compact: on \(warn\) · warnAt 70%$/m)
+  expect(result.text).not.toMatch(/offerAt|autoAt/)
 })
 
 test('mod subcommands route in registry order, defer shared commands and respect toggles', async ($, on) => {
@@ -238,6 +275,39 @@ test('mod subcommands route in registry order, defer shared commands and respect
   expect((await $.command.run(probe('custom'))).text).toMatch(/Unknown command/)
   expect((await $.command.run(command('help'))).text).toMatch(/set <name>.*doctor.*help/)
   expect((await $.command.run(command('missing'))).text).toMatch(/Unknown command/)
+})
+
+test('/ultra help lists every core and mod command with its arguments and mod', async ($, on) => {
+  world(on)
+  const text = (await $.command.run(command('help'))).text ?? ''
+  expect(text).not.toMatch(/when implemented/)
+  for (const entry of [
+    'set <name>',
+    'sets',
+    'sets <name>',
+    'reset',
+    'doctor',
+    'help',
+    'allow <risk id>',
+    'allow <path>',
+    'undo [n]',
+    'pin <text>',
+    'pins',
+    'pins approve',
+    'compact',
+    'compact preview',
+    'receipts [n | json]',
+  ]) {
+    expect(text, entry).toContain(entry)
+  }
+  expect(text).toMatch(/allow <risk id>.*\(guard\)/)
+  expect(text).toMatch(/allow <path>.*\(secrets\)/)
+  expect(text).toMatch(/undo \[n\].*\(guard\)/)
+  expect(text).toMatch(/pin <text>.*\(pins\)/)
+  expect(text).toMatch(/pins approve.*\(pins\)/)
+  expect(text).toMatch(/compact preview.*\(compact\)/)
+  expect(text).toMatch(/ {2}compact\s+.*\(compact\)/)
+  expect(text).toMatch(/receipts \[n \| json\].*\(receipts\)/)
 })
 
 // The engine prints a command result as a transcript row that already names the

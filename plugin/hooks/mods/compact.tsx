@@ -47,25 +47,31 @@ export function compactInstructions(receipts: readonly UltraReceipt[]): string {
 let autoHeld = false
 
 // True once the compaction went through; the warning flags then start over.
-async function compactNow(api: UltraApi): Promise<boolean> {
+async function compactWithReason(api: UltraApi): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const result = await api.session.compact({ instructions: compactInstructions(await read(api, receiptHistory)) })
     // A hook that vetoes the compaction answers { skip } instead of throwing.
     if ('skip' in result) {
-      api.ui.log(`Ultra Mod could not compact: ${result.skip}`)
-      return false
+      const reason = `Ultra Mod could not compact: ${result.skip}`
+      api.ui.log(reason)
+      return { ok: false, reason }
     }
   } catch (error) {
     // Compaction is best effort: a failure leaves the turn untouched and the next one can try again.
-    api.ui.log(`Ultra Mod could not compact: ${error instanceof Error ? error.message : String(error)}`)
-    return false
+    const reason = `Ultra Mod could not compact: ${error instanceof Error ? error.message : String(error)}`
+    api.ui.log(reason)
+    return { ok: false, reason }
   }
   try {
     await update(api, compactState, () => ({ warned: false, offered: false }))
   } catch {
     // The flags only decide whether a toast shows again.
   }
-  return true
+  return { ok: true }
+}
+
+async function compactNow(api: UltraApi): Promise<boolean> {
+  return (await compactWithReason(api)).ok
 }
 
 // Runs off the dispatch; a failed compaction lets go so the next turn can retry.
@@ -79,8 +85,33 @@ async function compactLater(api: UltraApi): Promise<void> {
   if (!done) autoHeld = false
 }
 
+// Runs off command.run so session.compact executes after the hook returns.
+async function compactFromCommand(api: UltraApi): Promise<void> {
+  const result = await compactWithReason(api)
+  try {
+    api.ui.toast(result.ok ? 'Compacted with receipt instructions.' : result.reason)
+  } catch {
+    // Logging already ran inside compactWithReason.
+  }
+}
+
 export const compact: UltraMod = {
   id: 'compact',
+  commands: {
+    compact: async (api, args) => {
+      const sub = args.trim()
+      if (sub === 'preview') {
+        return { text: compactInstructions(await read(api, receiptHistory)) }
+      }
+      if (sub !== '') {
+        return { text: 'Usage: /ultra compact [preview]' }
+      }
+      // Host check forbids calling session.compact synchronously inside command.run;
+      // schedule it immediately off-dispatch so it runs as soon as the command returns.
+      api.clock.after(0, () => { void compactFromCommand(api) })
+      return { text: 'Compacting with receipt instructions.' }
+    },
+  },
   sessionRestart: {
     when: e => ['clear', 'fork'].includes(e.source),
     run: async (api, e) => {

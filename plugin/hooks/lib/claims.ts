@@ -34,6 +34,10 @@ function npmFamilyKind(sub: string | undefined): CommandKind | null {
   return null
 }
 
+// uv options that consume the next word, so `uv run --project app pytest` does
+// not read `app` as the command.
+const UV_VALUE_OPTIONS = ['--project', '--directory']
+
 // The tool word that matters after a wrapper (npx, python -m, uv run, and
 // subcommand-based tools like go, cargo, make, mvn, gradlew, deno, dotnet),
 // prefixed with the wrapper name.
@@ -59,7 +63,15 @@ function wrappedTool(words: string[]): string | undefined {
       }
       if (args[0] === 'dlx') return args[1]
       return firstArg
-    case 'uv':
+    case 'uv': {
+      // --project and --directory are global: uv takes them before or after run
+      const positionals = args.filter((a, i) => !a.startsWith('-') && UV_VALUE_OPTIONS.indexOf(args[i - 1] ?? '') === -1)
+      if (positionals[0] !== 'run') return undefined
+      // uv -V run pytest only prints the version
+      const globals = args.slice(0, args.indexOf('run'))
+      if (globals.some((a) => a === '-h' || a === '-V' || a === '--version')) return undefined
+      return positionals[1]
+    }
     case 'pipenv':
     case 'poetry':
     case 'pdm':

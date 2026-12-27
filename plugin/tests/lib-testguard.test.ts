@@ -30,6 +30,9 @@ describe('isTestPath', () => {
     'MyTest.groovy',
     'MyTest.swift',
     'MyTest.php',
+    'src/button.test.ts.snap',
+    'src/button.spec.tsx.snap',
+    'src/__snapshots__/card.snap',
   ]
 
   const NOT_TESTS: string[] = [
@@ -43,6 +46,7 @@ describe('isTestPath', () => {
     'README.md',
     'attest.py',
     'detest.go',
+    'assets/level.snap',
   ]
 
   test('matches test paths', () => {

@@ -93,12 +93,12 @@ export async function sessionRestart(api: UltraApi, runtime: Runtime, e: Frozen<
 }
 
 export async function turnStart(api: UltraApi, runtime: Runtime, e: Frozen<Args<'turn.start'>>): Promise<void> {
+  await ready(api, runtime)
   try {
     await runtime.hud.start(api, e)
   } catch {
     runtime.hud.stop()
   }
-  await ready(api, runtime)
   await each(api, runtime, 'turnStart', e)
 }
 

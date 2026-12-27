@@ -2,19 +2,19 @@
 import { splitCommand, commandTokens, baseName, tokens } from './shell'
 
 /**
- * True for test file paths: *.test.*, *.spec.*, __tests__/, tests/, test/
- * segments, test_*.py, *_test.py, *_test.go, *Test.java, *Tests.cs,
- * *_spec.rb.
+ * True for test file paths: *.test.*, *.spec.*, *.test.*.snap, *.spec.*.snap,
+ * __tests__/, __snapshots__/, tests/, test/ segments, test_*.py, *_test.py,
+ * *_test.go, *Test.java, *Tests.cs, *_spec.rb.
  */
 export function isTestPath(path: string): boolean {
   const p = path.replace(/\\/g, '/')
   const segs = p.split('/').filter((s) => s !== '' && s !== '.')
   for (const seg of segs) {
-    if (seg === '__tests__' || seg === 'test' || seg === 'tests') return true
+    if (seg === '__tests__' || seg === '__snapshots__' || seg === 'test' || seg === 'tests') return true
   }
   const base = segs.length > 0 ? (segs[segs.length - 1] ?? '') : ''
   if (/^(test|spec)\.(ts|tsx|js|jsx|py|go|rs|java|kt|scala|swift|php|rb|cs)$/.test(base)) return true
-  if (/\.(test|spec)\.[A-Za-z0-9]+$/.test(base)) return true
+  if (/\.(test|spec)\.[A-Za-z0-9]+(\.snap)?$/.test(base)) return true
   if (/^test_.*\.(py|rs)$/.test(base)) return true
   if (/(_test|_spec)\.(py|rb|go|rs|cpp|cc)$/.test(base)) return true
   if (/([a-z0-9])Test(s)?\.java$/.test(base)) return true

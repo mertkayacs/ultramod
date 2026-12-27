@@ -1,6 +1,6 @@
 # Ultra Mod
 
-The best all-in-one mod pack for Claude Code. Ten mods in one plugin: your usage limits and context window above the prompt, a guard with undo for `rm -rf` and `git reset --hard`, `.env` files and secrets kept away from the model, and a receipt under every answer that shows what really ran.
+The best all-in-one mod pack for Claude Code. Ten mods in one plugin: your usage limits and context window above the prompt, a guard with undo for `rm -rf` and `git reset --hard`, `.env` files and secrets kept away from the model, and receipts that collect what ran (with receipt display defaulting to `tools`, showing a line after any turn that used a tool; `always`, `issues`, and `off` modes are also available).
 
 Needs Claude Code 2.1.287 or later. Install it from its marketplace on GitHub, inside Claude Code:
 
@@ -13,7 +13,7 @@ Type `/ultra` to open the control pane.
 ## The mods
 
 - **hud**: one line above the prompt with the context bar, the 5-hour and 7-day limits with reset times, the turn timer, cost and model.
-- **receipts**: a line under each answer with the files changed, commands run, tests passed or failed, time and cost. It flags a "tests pass" claim when no passing test ran after the last edit.
+- **receipts**: records files changed, commands run, tests passed or failed, time and cost. By default (`tools` mode) it shows the receipt line after a turn that used a tool (`always` shows every main-loop turn, `issues` only failures or unverified claims, and `off` hides it). It flags a "tests pass" claim when no passing test ran after the last edit.
 - **guard**: holds `rm -rf`, `git reset --hard`, force pushes, `DROP TABLE`, `terraform destroy` and similar until you say yes. In a git work tree it first tries to save a snapshot, and `/ultra undo` restores it.
 - **secrets**: refuses reads of `.env`, private keys and credential files, and masks known token formats in tool output before Claude sees it.
 - **tests**: asks before Claude skips a test, adds `.only`, deletes a test file or removes assertions.

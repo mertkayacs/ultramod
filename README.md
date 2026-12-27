@@ -37,7 +37,7 @@
   </picture>
 </p>
 
-Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in one install. You get a HUD with your usage limits and context above the prompt, a receipt under every answer, a guard with undo for `rm -rf` and `git reset --hard`, and protection for `.env` files and secrets. The other six mods check test edits, send desktop notifications, warn before the context fills, break retry loops, keep pinned rules in the prompt and ask before new notes files. Five sets switch every mod at once, and the `/ultra` pane changes any single one.
+Ultra Mod is a free, open-source plugin for Claude Code that bundles ten mods in one install. You get a HUD with your usage limits and context above the prompt, receipts that track what ran (shown by default after any turn that used a tool; `always`, `issues`, and `off` receipt display modes are also available), a guard with undo for `rm -rf` and `git reset --hard`, and protection for `.env` files and secrets. The other six mods check test edits, send desktop notifications, warn before the context fills, break retry loops, keep pinned rules in the prompt and ask before new notes files. Five sets switch every mod at once, and the `/ultra` pane changes any single one.
 
 <p align="center">
   <a href="https://github.com/mertkayacs/ultramod/graphs/contributors"><img src="https://contrib.rocks/image?repo=mertkayacs/ultramod" alt="Avatars of the people who contributed to Ultra Mod"></a>
@@ -54,8 +54,8 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 |  |  |
 |---|---|
 | <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/gauge.svg" width="18" height="18" alt=""> **Limits in view** | One row above the prompt shows the context bar, the 5-hour and 7-day limits with their reset times, the turn timer, cost and model. On a narrow terminal, segments drop from the end ([details](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#hud-band-above-the-prompt)). |
-| <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/receipt.svg" width="18" height="18" alt=""> **Receipts you can check** | A line under each answer lists the files changed, commands run, tests passed or failed, time and cost. When Claude says the tests pass and no passing test ran after the last edit, the receipt adds `unverified` ([details](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#receipts-line-under-each-answer)). |
-| <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/undo-2.svg" width="18" height="18" alt=""> **A guard with undo** | The default set holds 22 kinds of risky command, such as `rm -rf`, `git reset --hard`, force pushes, `DROP TABLE` and `terraform destroy`, until you say yes. Before a destructive git or `rm` command in a git work tree, it tries to save a snapshot, and `/ultra undo` brings the work back ([risk table](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#guard-risky-commands)). |
+| <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/receipt.svg" width="18" height="18" alt=""> **Receipts you can check** | Records the files changed, commands run, tests passed or failed, time and cost. By default (`tools` mode) the receipt line appears after a turn that used a tool (`always`, `issues`, and `off` are also available). When Claude says the tests pass and no passing test ran after the last edit, the receipt adds `unverified` ([details](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#receipts-line-under-each-answer)). |
+| <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/undo-2.svg" width="18" height="18" alt=""> **A guard with undo** | The default set holds 24 kinds of risky command, such as `rm -rf`, `git reset --hard`, force pushes, `DROP TABLE` and `terraform destroy`, until you say yes. Before a destructive git or `rm` command in a git work tree, it tries to save a snapshot, and `/ultra undo` brings the work back ([risk table](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#guard-risky-commands)). |
 | <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/key-round.svg" width="18" height="18" alt=""> **Secrets stay out of the model** | Reads of `.env`, private keys and credential files are refused. Tokens from GitHub, Anthropic, OpenAI, AWS, Stripe and others are masked in tool output before Claude sees them ([details](https://github.com/mertkayacs/ultramod/blob/main/docs/mods.md#secrets-secret-files-and-redaction)). |
 | <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/scan-eye.svg" width="18" height="18" alt=""> **Easy to audit** | Ultra Mod makes zero network requests, sends no telemetry and has zero runtime dependencies. `claude plugin validate ./plugin` lists every hook and call, and [docs/security.md](https://github.com/mertkayacs/ultramod/blob/main/docs/security.md) lists every process it starts and file it writes. If a guard check breaks, the command is refused. |
 | <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/icons/layers.svg" width="18" height="18" alt=""> **Five sets** | `essentials`, `strict`, `flow`, `marathon` and `quiet` switch every mod at once. `/ultra set strict` saves the choice for the current project folder ([sets](https://github.com/mertkayacs/ultramod/blob/main/docs/sets.md)). |
@@ -71,7 +71,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/hud-receipts.webp" alt="An answer saying npm test passes, the receipt under it reading 1 cmd, tests passed, 2s, and the HUD row with context at 3 percent and the 5-hour and 7-day limits with their reset times">
       <h3>HUD and receipts</h3>
-      Your limits and their reset times sit above the prompt, and every answer gets a line with what ran.
+      Your limits and their reset times sit above the prompt, and a receipt line shows what ran after a turn that used a tool.
     </td>
     <td width="50%" valign="top">
       <img src="https://raw.githubusercontent.com/mertkayacs/ultramod/main/docs/assets/readme/guard.webp" alt="The guard question before git reset --hard with the options Run it, Allow for session and Refuse, and a notification that the project needs you">
@@ -105,7 +105,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 
 **Protect**
 
-- **guard**: holds 22 kinds of risky command in the default set and 27 in strict, with Run it, Allow for session and Refuse. Snapshots go to git refs under `refs/worktree/ultramod/snapshots/`, and `/ultra undo` restores one of the last 20.
+- **guard**: holds 24 kinds of risky command in the default set and 29 in strict, with Run it, Allow for session and Refuse. Snapshots go to git refs under `refs/worktree/ultramod/snapshots/`, and `/ultra undo` restores one of the last 20.
 - **secrets**: refuses reads of `.env` files, private keys and credential files, by file tools and by shell commands that would print them, and masks known token formats in tool output.
 - **tests**: asks before Claude adds a skip or focus marker, removes assertions or deletes a test file.
 - **tidy**: asks before Claude writes a new notes file outside README, CHANGELOG, `docs/` and the other allowed places (strict set).
@@ -120,9 +120,12 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 
 - `/ultra`: the control pane, to switch sets, flip any mod and see the snapshots and the last receipts.
 - `/ultra set <name>` switches the set for this project folder, and `/ultra reset` drops your changes to it.
+- `/ultra sets [name]` describes every set, or lists a set's mods without switching to it.
 - `/ultra undo [n]` lists the snapshots or restores one.
 - `/ultra allow <risk or path>` allows one guarded command type or one secret file for the session.
 - `/ultra pin <text>`, `/ultra pins` and `/ultra pins approve` add a pinned rule, list them and approve the project's pin file.
+- `/ultra compact [preview]` compacts now with stored receipt instructions, or prints those instructions without compacting.
+- `/ultra receipts [n | json]` lists stored receipts, inspects one receipt in detail, or dumps the history as JSON.
 - `/ultra doctor` shows the version, the notifier, git and the active set.
 - Three options in `/plugin configure ultramod@ultramod`: the default set, the notification threshold and the sound.
 - Works alongside other mods. Its row above the prompt leaves their rows intact.
