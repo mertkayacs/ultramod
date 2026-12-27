@@ -239,12 +239,15 @@ test('no cost segment reads $0.00, not even while a turn runs', async ($, on) =>
   world(on, readings)
   await $.turn.start({ turnId: 'main', text: '' })
   for (const surface of ['terminal', 'desktop'] as const) {
-    for (const usd of [0, 0.004]) {
-      readings.cost = { usd }
-      const ui = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', props: BAND })
-      expect(await ui.find({ type: 'Text', text: /\$0\.00/ })).toBeUndefined()
-      await ui.unmount()
-    }
+    readings.cost = { usd: 0 }
+    const zero = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', props: BAND })
+    expect(await zero.find({ type: 'Text', text: /\$0\.00/ })).toBeUndefined()
+    await zero.unmount()
+    readings.cost = { usd: 0.004 }
+    const subCent = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', props: BAND })
+    expect(await subCent.find({ type: 'Text', text: /\$0\.00/ })).toBeUndefined()
+    expect(await subCent.find({ type: 'Text', text: '<$0.01' })).toBeDefined()
+    await subCent.unmount()
     readings.cost = { usd: 1.23 }
     const ui = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', props: BAND })
     expect(await ui.find({ type: 'Text', text: '$1.23' })).toBeDefined()
