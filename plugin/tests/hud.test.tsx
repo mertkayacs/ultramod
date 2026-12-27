@@ -6,10 +6,12 @@ import type { UltraMod } from '../hooks/core/mod'
 import { createSets, resolveSet } from '../hooks/core/sets'
 import type { UltraTurn } from '../types/index'
 
-const BAND: RenderPropsOf['AbovePrompt'] = {
+// Include `isCollapsed` for Claude Code 2.1.357+ while avoiding excess-property
+// errors on older CI declarations (2.1.287/2.1.292/2.1.302) where it does not exist.
+const BAND = {
   hasSurvey: false, isWorking: false, maxRows: 5, bodyColumns: 160,
-  scroll: { offset: 0, bodyRows: 5 }, view: {},
-}
+  scroll: { offset: 0, bodyRows: 5 }, view: {}, isCollapsed: false,
+} satisfies Omit<RenderPropsOf['AbovePrompt'], 'isCollapsed'> & { isCollapsed: boolean } as RenderPropsOf['AbovePrompt']
 
 const usage = (): SessionUsage => ({
   startedAt: 0,
