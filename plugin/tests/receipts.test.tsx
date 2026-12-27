@@ -235,12 +235,51 @@ test('a call whose exit can hide a failed test is no passing evidence', async ($
 
 test('a plain && chain still vouches for its tests', async ($, on) => {
   world(on)
-  for (const command of ['cd app && npm test', 'npm run build && npm test 2>&1', 'npm test']) {
+  for (const command of ['cd app && npm test', 'npm test']) {
     await start($, 'chain')
     await $.tool.call(edit('/work/a.ts'))
     await $.tool.call(bash(command))
     expect((await finish($, 'chain', 'All tests pass.')).text, command).toBe('receipt · 1 file · 1 cmd · tests passed · 1s')
   }
+})
+
+test('a passing chain verifies both claims while counting one command', async ($, on) => {
+  const { stored } = world(on)
+  for (const command of ['npm run build && npm test', 'npm run build && npm test 2>&1']) {
+    await start($, 'both')
+    await $.tool.call(edit('/work/a.ts'))
+    await $.tool.call(bash(command))
+    expect((await finish($, 'both', 'Build passed. All tests pass.')).text, command)
+      .toBe('receipt · 1 file · 1 cmd · tests passed · build passed · 1s')
+    const receipt = stored.at(-1)?.at(-1)
+    expect(receipt?.unverified).toEqual([])
+    expect(receipt?.commands.map(run => [run.command, run.kind, run.kinds, run.passed]))
+      .toEqual([[command, 'test', ['test', 'build'], true]])
+  }
+})
+
+test('a masked or failed chain never verifies either claim', async ($, on) => {
+  const { results, stored } = world(on)
+  for (const join of [';', '||', '|', '&', '&&']) {
+    await start($, 'masked')
+    if (join === '&&') results.push({ isError: true })
+    await $.tool.call(bash(`npm run build ${join} npm test`))
+    await finish($, 'masked', 'Build passed. All tests pass.')
+    const receipt = stored.at(-1)?.at(-1)
+    expect(receipt?.unverified.length, join).toBe(2)
+    expect(receipt?.text, join).not.toContain('build passed')
+    expect(receipt?.text, join).not.toContain('tests passed')
+  }
+})
+
+test('an edit invalidates every kind from a passing chain', async ($, on) => {
+  const { stored } = world(on)
+  await start($, 'edited')
+  await $.tool.call(bash('npm run build && npm test'))
+  await $.tool.call(edit('/work/a.ts'))
+  await $.tool.call(bash('npm test'))
+  await finish($, 'edited', 'Build passed. All tests pass.')
+  expect(stored.at(-1)?.at(-1)?.unverified).toEqual(['says build passes, no passing build run after the last edit'])
 })
 
 test('a failed call keeps its kind however it is joined', async ($, on) => {

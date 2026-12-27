@@ -1,5 +1,5 @@
 import { test, expect, describe } from 'claude-code/testing'
-import { commandKind, claimsIn, exitProvesAll } from '../hooks/lib/claims'
+import { commandKind, commandKinds, claimsIn, exitProvesAll } from '../hooks/lib/claims'
 
 describe('commandKind', () => {
   const CASES: [string, string | null][] = [
@@ -135,6 +135,19 @@ describe('commandKind', () => {
       expect(commandKind(cmd)).toBe(want)
     })
   }
+})
+
+describe('commandKinds', () => {
+  test('returns each check once and keeps the strongest kind first', () => {
+    expect(commandKinds('npm run build && npm test')).toEqual(['test', 'build'])
+    expect(commandKinds('eslint . && tsc --noEmit && npm test && npm run build && npm test'))
+      .toEqual(['test', 'typecheck', 'build', 'lint'])
+  })
+
+  test('ignores quoted commands, help and unrelated steps', () => {
+    expect(commandKinds('echo "npm test && npm run build" && npm test --help')).toEqual([])
+    expect(commandKinds('cd app && npm run build')).toEqual(['build'])
+  })
 })
 
 describe('claimsIn', () => {
