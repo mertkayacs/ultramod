@@ -321,7 +321,9 @@ test('/ultra pin writes only the project pins file', async ($, on) => {
   on('fs.write', ($, e) => { writes.push({ path: e.path, text: e.text }); return { value: undefined } })
   const answer = await $.command.run({ command: 'ultra', args: 'pin keep answers short', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
   expect(answer.text).toBe('Pinned: keep answers short')
-  expect(writes).toEqual([{ path: '/work/project/.claude/pins.md', text: '- keep answers short\n' }])
+  expect(writes).toHaveLength(1)
+  expect(writes[0]?.text).toBe('- keep answers short\n')
+  expect(writes[0]?.path.replaceAll('\\', '/')).toMatch(/^(?:[A-Za-z]:)?\/work\/project\/\.claude\/pins\.md$/)
 })
 
 test('/ultra pin without a project root writes nothing and says so', async ($, on) => {
