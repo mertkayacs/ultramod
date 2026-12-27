@@ -255,3 +255,66 @@ test('a vetoed auto compaction counts as failed and is tried again on the next t
   await clock.settle()
   expect(instructions).toHaveLength(1)
 })
+
+const compactCmd = (args: string) => ({
+  command: 'ultra',
+  args,
+  origin: { kind: 'composer' as const },
+  presentation: { isFullscreen: false, columns: 100 },
+})
+
+const makeReceipt = (overrides: Partial<UltraReceipt> = {}): UltraReceipt => ({
+  turnId: 'r1',
+  at: 0,
+  text: 'receipt',
+  files: [],
+  commands: [],
+  subagents: 0,
+  durationMs: 0,
+  costUsd: null,
+  unverified: [],
+  ...overrides,
+})
+
+test('/ultra compact preview prints the stored receipt instructions without compacting', async ($, on) => {
+  const { instructions } = world(on, 20)
+  const stored: UltraReceipt[] = [makeReceipt({ files: ['src/app.ts'], unverified: ['says tests pass'] })]
+  on('state.get', { plugin: 'ultramod', key: 'receipts' }, () => ({ value: { value: stored, version: 1 } }))
+  const result = await $.command.run(compactCmd('compact preview'))
+  expect(result.text).toBe(compactInstructions(stored))
+  expect(instructions).toEqual([])
+})
+
+test('/ultra compact runs below offerAt and in the flow set, and reports failures and vetoes', { options: { set: 'flow' } }, async ($, on) => {
+  const { clock, instructions, failures, logs, toasts } = world(on, 20)
+  const stored: UltraReceipt[] = [makeReceipt({ files: ['src/flow.ts'] })]
+  on('state.get', { plugin: 'ultramod', key: 'receipts' }, () => ({ value: { value: stored, version: 1 } }))
+
+  // Success below offerAt / in flow mode (scheduled off command.run to satisfy host check).
+  const ok = await $.command.run(compactCmd('compact'))
+  expect(ok.text).toBe('Compacting with receipt instructions.')
+  await clock.settle()
+  expect(instructions).toEqual([compactInstructions(stored)])
+  expect(toasts.at(-1)).toBe('Compacted with receipt instructions.')
+
+  // Failure logs and toasts the same reason compactNow logs and lets a later retry succeed.
+  failures.compact = true
+  await $.command.run(compactCmd('compact'))
+  await clock.settle()
+  expect(toasts.at(-1)).toMatch(/^Ultra Mod could not compact: /)
+  expect(logs).toContain(toasts.at(-1))
+  failures.compact = false
+
+  // Veto logs and toasts the same skip reason and lets a later retry succeed.
+  failures.veto = true
+  await $.command.run(compactCmd('compact'))
+  await clock.settle()
+  expect(toasts.at(-1)).toBe('Ultra Mod could not compact: another plugin vetoed it')
+  expect(logs).toContain(toasts.at(-1))
+  failures.veto = false
+
+  await $.command.run(compactCmd('compact'))
+  await clock.settle()
+  expect(toasts.at(-1)).toBe('Compacted with receipt instructions.')
+  expect(instructions).toHaveLength(2)
+})

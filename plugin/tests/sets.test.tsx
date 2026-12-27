@@ -275,6 +275,8 @@ test('/ultra help lists every core and mod command with its arguments and mod', 
     'pin <text>',
     'pins',
     'pins approve',
+    'compact',
+    'compact preview',
   ]) {
     expect(text, entry).toContain(entry)
   }
@@ -283,6 +285,8 @@ test('/ultra help lists every core and mod command with its arguments and mod', 
   expect(text).toMatch(/undo \[n\].*\(guard\)/)
   expect(text).toMatch(/pin <text>.*\(pins\)/)
   expect(text).toMatch(/pins approve.*\(pins\)/)
+  expect(text).toMatch(/compact preview.*\(compact\)/)
+  expect(text).toMatch(/ {2}compact\s+.*\(compact\)/)
 })
 
 // The engine prints a command result as a transcript row that already names the
