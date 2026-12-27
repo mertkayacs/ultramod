@@ -351,7 +351,7 @@ function stripMarkdownCode(answer: string): string {
     const trimmed = line.replace(/\r$/, '')
     if (!fenceChar) {
       const open = trimmed.match(
-        /^(?:[ \t]*>[ \t]*)*(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+)?[ \t]*(`{3,}|~{3,})(.*)$/
+        /^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}|~{3,})(.*)$/
       )
       const marker = open?.[1]
       const info = open?.[2] ?? ''
@@ -364,7 +364,7 @@ function stripMarkdownCode(answer: string): string {
       }
       nonFence.push(line)
     } else {
-      const closeRe = new RegExp(`^(?:[ \\t]*>[ \\t]*)*[ \\t]*${fenceChar}{${fenceLen},}[ \\t]*$`)
+      const closeRe = new RegExp(`^[ \\t>]*${fenceChar}{${fenceLen},}[ \\t]*$`)
       if (closeRe.test(trimmed)) {
         fenceChar = ''
         fenceLen = 0
