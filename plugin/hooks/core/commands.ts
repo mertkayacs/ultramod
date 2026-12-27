@@ -76,7 +76,7 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
       const details: string[] = []
       if (mod.id === 'notify') {
         if (settings.notifyAfterSeconds !== undefined) details.push(`${settings.notifyAfterSeconds}s`)
-        details.push(settings.sound !== false ? 'sound on' : 'sound off')
+        details.push(settings.chime === true && settings.sound !== false ? 'sound on' : 'sound off')
       } else if (mod.id === 'compact') {
         if (settings.warnAt !== undefined) details.push(`warnAt ${settings.warnAt}%`)
         if (settings.offerAt !== undefined) details.push(`offerAt ${settings.offerAt}%`)

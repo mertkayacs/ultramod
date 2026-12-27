@@ -233,11 +233,19 @@ test('/ultra doctor prints each mod live state and mode, never the stale placeho
   expect(result.text).toMatch(/^guard: on \(deny\)$/m)
   expect(result.text).toMatch(/^tests: on \(deny\)$/m)
   expect(result.text).toMatch(/^tidy: on \(deny\)$/m)
-  expect(result.text).toMatch(/^notify: on \(on\) · 30s · sound on$/m)
+  expect(result.text).toMatch(/^notify: on \(on\) · 30s · sound off$/m)
   expect(result.text).toMatch(/^compact: on \(auto\) · warnAt 70% · offerAt 85% · autoAt 88%$/m)
   // An override can switch a mod off while its mode stays what the set picked.
   expect(result.text).toMatch(/^hud: off \(full\)$/m)
   expect(result.text).toMatch(/^receipts: on \(tools\)$/m)
+})
+
+test('/ultra doctor reports sound on when the set and options allow it', { options: { notifyAfterSeconds: 12 } }, async ($, on) => {
+  world(on, { [projectKey('/work')]: { set: 'essentials' } })
+  on('session.version', () => ({ value: { version: '2.1.292', base: '2.1.292', builtAt: 'test' } }))
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const result = await $.command.run(command('doctor'))
+  expect(result.text).toMatch(/^notify: on \(on\) · 12s · sound on$/m)
 })
 
 test('/ultra doctor reflects configured notify thresholds and omits unset compact thresholds', { options: { notifyAfterSeconds: 12, sound: false } }, async ($, on) => {
