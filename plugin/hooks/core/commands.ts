@@ -31,7 +31,23 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
     await sync()
     return { text: `Overrides reset: ${setLabel(set)}.` }
   }
-  if (command === 'help') return { text: '/ultra [set <name> | sets | reset | doctor | help]\nOther mod commands: undo, allow, pin, pins, pins approve (when implemented and enabled).' }
+  if (command === 'help') return {
+    text: [
+      '/ultra [set <name> | sets | reset | doctor | help]',
+      '  set <name>      switch the active set for this project',
+      '  sets            list the available sets',
+      '  reset           drop project overrides for the active set',
+      '  doctor          show version, notifier, git, and mod status',
+      '  help            show this command list',
+      '  allow           list allowed risk ids and secret paths (guard)',
+      '  allow <risk id> allow one risk id for this session (guard)',
+      '  allow <path>    allow one secret path for this session (secrets)',
+      '  undo [n]        list snapshots or restore snapshot n (guard)',
+      '  pin <text>      append a rule to the project pins file (pins)',
+      '  pins            list pinned rules and approval status (pins)',
+      '  pins approve    approve the project pins file for this session (pins)',
+    ].join('\n'),
+  }
   if (command === 'doctor') {
     const set = await sets.current(api)
     const [version, notifier, git] = await Promise.all([api.session.version(), detectNotifier(api), gitState(api)])

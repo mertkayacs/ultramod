@@ -240,6 +240,32 @@ test('mod subcommands route in registry order, defer shared commands and respect
   expect((await $.command.run(command('missing'))).text).toMatch(/Unknown command/)
 })
 
+test('/ultra help lists every core and mod command with its arguments and mod', async ($, on) => {
+  world(on)
+  const text = (await $.command.run(command('help'))).text ?? ''
+  expect(text).not.toMatch(/when implemented/)
+  for (const entry of [
+    'set <name>',
+    'sets',
+    'reset',
+    'doctor',
+    'help',
+    'allow <risk id>',
+    'allow <path>',
+    'undo [n]',
+    'pin <text>',
+    'pins',
+    'pins approve',
+  ]) {
+    expect(text, entry).toContain(entry)
+  }
+  expect(text).toMatch(/allow <risk id>.*\(guard\)/)
+  expect(text).toMatch(/allow <path>.*\(secrets\)/)
+  expect(text).toMatch(/undo \[n\].*\(guard\)/)
+  expect(text).toMatch(/pin <text>.*\(pins\)/)
+  expect(text).toMatch(/pins approve.*\(pins\)/)
+})
+
 // The engine prints a command result as a transcript row that already names the
 // plugin ("ultramod: ..."), so our own text must not lead with that brand again.
 test('command output carries no second Ultra Mod prefix', async ($, on) => {
