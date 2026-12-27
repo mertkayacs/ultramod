@@ -143,7 +143,7 @@ Blocks reads of secret files by Read, Edit, Write, MultiEdit, NotebookEdit, Grep
 - `.aws/credentials`, `.docker/config.json`, `.kube/config`
 - `*credentials*.json`, `*secret*.{json,yml,yaml}` (configurable allowlist)
 
-Bash `env` and `printenv` with no arguments are refused in strict, allowed in essentials.
+In strict (allowed in essentials), Bash environment dumps are refused: bare `env`, `printenv`, `set`, `export`, and `export -p`, plus null-separated `env -0`, `printenv -0`, and `printenv --null`. Named or configured forms such as `printenv HOME`, `set -e`, and `export PATH=/usr/bin` (and `env -i`/`--ignore-environment`, `--help`, `--version`) remain allowed.
 
 **Deny texts:**
 

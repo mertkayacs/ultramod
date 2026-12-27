@@ -51,7 +51,7 @@ For destructive git or rm commands inside a git work tree: the work tree (includ
 .env, .env.*, *.pem, *.key, id_rsa*, id_ed25519*, *.p12, *.pfx, *.jks, *.keystore, .npmrc, .pypirc, .netrc, .git-credentials, .aws/credentials, .docker/config.json, .kube/config, *credentials*.json, *secret*.json/yml/yaml. Allowlist: .env.example, .env.sample, .env.template, .env.dist, *.pub.
 
 ### What about Bash?
-Blocks cat, head, tail, less, more, bat, grep, rg, awk, sed, cut, base64, xxd, cp to stdout when they would print a secret file. In strict mode, also refuses bare `env` and `printenv`.
+Blocks cat, head, tail, less, more, bat, grep, rg, awk, sed, cut, base64, xxd, cp to stdout when they would print a secret file. In strict mode, also refuses environment dumps: bare `env`, `printenv`, `set`, `export`, and `export -p`, plus null-separated `env -0`, `printenv -0`, and `printenv --null`. Named or configured forms such as `printenv HOME`, `set -e`, and `export PATH=/usr/bin` (and `env -i`/`--ignore-environment`, `--help`, `--version`) remain allowed.
 
 ### What gets redacted in output?
 Anthropic sk-ant-, OpenAI sk-proj-/sk-, GitHub ghp_/gho_/ghs_/ghu_/github_pat_, GitLab glpat-, Slack xox[abposr]-, AWS AKIA/ASIA, Google AIza, Stripe sk_live_/rk_live_, npm npm_, Hugging Face hf_, private key blocks, and password/secret/token/api_key= assignments with high-entropy values (≥20 chars, ≥3.5 bits/char, 3 of 4 classes, not a placeholder).
