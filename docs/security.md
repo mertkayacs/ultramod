@@ -23,7 +23,7 @@ Every hook is declared and registered in `plugin/hooks/register.tsx`; the mods c
 
 ## `$` calls by mod
 
-Every mod reads its settings through the shared sets engine (`$.state.get` on `ultramod.set`). Guard and tests send their "needs you" notifications through the shared notifier in `core/notifier.ts`, the same platform detection, rate limit and chime the notify mod uses.
+Every mod reads its settings through the shared sets engine (`$.state.get` on `ultramod.set`). Guard, tests and tidy send their "needs you" notifications through the shared notifier in `core/notifier.ts`, the same platform detection, rate limit and chime the notify mod uses.
 
 | Mod | Calls |
 |-----|-------|
@@ -36,7 +36,7 @@ Every mod reads its settings through the shared sets engine (`$.state.get` on `u
 | compact | `$.state.get` (set, receipts, compact), `$.state.set` (compact), `$.session.usage`, `$.session.compact`, `$.clock.after`, `$.ui.toast`, `$.ui.log`, `$.ui.resolve` |
 | loops | `$.state.get` (set), `$.ui.toast` |
 | pins | `$.state.get` (set), `$.ui.toast` (one notice for an unapproved project file), `$.fs.stat`, `$.fs.read`, `$.fs.write` (via `/ultra pin`), `$.env.get` (HOME, USERPROFILE), `$.session.root` |
-| tidy | `$.state.get` (set), `$.fs.exists`, `$.session.root`, `$.ui.ask` |
+| tidy | `$.state.get` (set), `$.fs.exists`, `$.session.root`, `$.ui.ask`, plus the shared notifier in ask mode (`$.clock.now`, `$.env.get`, `$.process.run`, `$.plugin.root`, `$.ui.toast`, `$.audio.play`) |
 
 The core outside the mods also calls `$.store.get`/`$.store.set` (the per-project set choice), `$.command.register` (`/ultra`), `$.session.version` (`/ultra doctor`) and `$.ui.open` (`/ultra`) through the facade in `register.tsx`. The facade forwards nothing else. Its one file write, `fs.writePins`, writes `<project root>/.claude/pins.md` and no other path.
 
@@ -68,7 +68,7 @@ The core outside the mods also calls `$.store.get`/`$.store.set` (the per-projec
 | compact | none |
 | loops | none |
 | pins | none |
-| tidy | none |
+| tidy | In ask mode with notify enabled, while the dialog waits: `uname -s` and `which` for detection, then `notify-send` (Linux), `osascript scripts/notify.applescript` (macOS) or `powershell.exe -File scripts/notify.ps1` (Windows, with `wslpath -w` under WSL). Deny mode returns before sending a notification. |
 
 ## Network requests
 
