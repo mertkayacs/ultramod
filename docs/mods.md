@@ -231,6 +231,11 @@ Unverified claims:
 Keep the current task, the decisions made and the next steps.
 ```
 
+**Commands:**
+
+- `/ultra compact` runs receipt-aware compaction immediately at any context level (including in `flow` mode, where no button is shown).
+- `/ultra compact preview` prints the exact instructions built from the stored receipts without compacting.
+
 **Modes:** `warn+offer` (essentials), `warn` (flow), `auto` (marathon), `off` (quiet).
 
 ---

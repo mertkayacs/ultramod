@@ -56,6 +56,8 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
       '  pin <text>      append a rule to the project pins file (pins)',
       '  pins            list pinned rules and approval status (pins)',
       '  pins approve    approve the project pins file for this session (pins)',
+      '  compact         compact now with stored receipt instructions (compact)',
+      '  compact preview show the receipt instructions without compacting (compact)',
     ].join('\n'),
   }
   if (command === 'doctor') {

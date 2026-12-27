@@ -124,6 +124,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 - `/ultra undo [n]` lists the snapshots or restores one.
 - `/ultra allow <risk or path>` allows one guarded command type or one secret file for the session.
 - `/ultra pin <text>`, `/ultra pins` and `/ultra pins approve` add a pinned rule, list them and approve the project's pin file.
+- `/ultra compact [preview]` compacts now with stored receipt instructions, or prints those instructions without compacting.
 - `/ultra doctor` shows the version, the notifier, git and the active set.
 - Three options in `/plugin configure ultramod@ultramod`: the default set, the notification threshold and the sound.
 - Works alongside other mods. Its row above the prompt leaves their rows intact.
