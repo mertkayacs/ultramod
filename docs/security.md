@@ -61,7 +61,7 @@ The core outside the mods also calls `$.store.get`/`$.store.set` (the per-projec
 |-----|-----------|
 | hud | none |
 | receipts | none |
-| guard | `git` (rev-parse, add, write-tree, commit-tree, update-ref, for-each-ref, ls-tree, ls-files, read-tree, checkout-index), `rm -f` or, on Windows, `powershell.exe -File scripts\\remove-index.ps1` (temporary index cleanup; the script removes only `ultramod-index` and `ultramod-restore-index`), and the notifier commands below when a dialog waits or is refused |
+| guard | `git` (rev-parse, add, write-tree, commit-tree, update-ref, for-each-ref, ls-tree, ls-files, read-tree, checkout-index), `rm -f` or, on Windows, `powershell.exe -File scripts\\remove-index.ps1` (each snapshot or restore removes only its own unique temporary index after use: `ultramod-index-<id>` or `ultramod-restore-index-<id>` respectively), and the notifier commands below when a dialog waits or is refused |
 | secrets | none |
 | tests | the notifier commands below when a dialog waits |
 | notify | `uname -s` and `which` (detection), then `notify-send` (Linux), `osascript scripts/notify.applescript` (macOS) or `powershell.exe -File scripts/notify.ps1` (Windows; `wslpath -w` converts the script path under WSL) |
