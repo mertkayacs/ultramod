@@ -360,28 +360,39 @@ function cmdDoctor() {
   }
 
   if (claude) {
-    const marketplaces = parseMarketplaceList(
-      capture(claude.name, ['plugin', 'marketplace', 'list']).stdout,
-    );
-    if (marketplaces.includes(MARKETPLACE_NAME)) {
-      out(`marketplace ${MARKETPLACE_NAME}: present`);
-    } else {
-      out(`marketplace ${MARKETPLACE_NAME}: missing`);
+    const marketplaceProbe = capture(claude.name, ['plugin', 'marketplace', 'list']);
+    if (!marketplaceProbe.ok) {
+      out(
+        `marketplace ${MARKETPLACE_NAME}: unknown (could not query marketplaces, exit ${marketplaceProbe.status ?? 'error'})`,
+      );
       problems.push('marketplace');
+    } else {
+      const marketplaces = parseMarketplaceList(marketplaceProbe.stdout);
+      if (marketplaces.includes(MARKETPLACE_NAME)) {
+        out(`marketplace ${MARKETPLACE_NAME}: present`);
+      } else {
+        out(`marketplace ${MARKETPLACE_NAME}: missing`);
+        problems.push('marketplace');
+      }
     }
 
-    const plugin = findPlugin(
-      parsePluginList(capture(claude.name, ['plugin', 'list']).stdout),
-      PLUGIN_ID,
-    );
-    if (!plugin) {
-      out(`plugin ${PLUGIN_ID}: not installed`);
-      problems.push('plugin');
-    } else if (!plugin.enabled) {
-      out(`plugin ${PLUGIN_ID}: installed, disabled`);
+    const pluginProbe = capture(claude.name, ['plugin', 'list']);
+    if (!pluginProbe.ok) {
+      out(
+        `plugin ${PLUGIN_ID}: unknown (could not query plugins, exit ${pluginProbe.status ?? 'error'})`,
+      );
       problems.push('plugin');
     } else {
-      out(`plugin ${PLUGIN_ID}: installed, enabled`);
+      const plugin = findPlugin(parsePluginList(pluginProbe.stdout), PLUGIN_ID);
+      if (!plugin) {
+        out(`plugin ${PLUGIN_ID}: not installed`);
+        problems.push('plugin');
+      } else if (!plugin.enabled) {
+        out(`plugin ${PLUGIN_ID}: installed, disabled`);
+        problems.push('plugin');
+      } else {
+        out(`plugin ${PLUGIN_ID}: installed, enabled`);
+      }
     }
   } else {
     out(`marketplace ${MARKETPLACE_NAME}: unknown (claude not found)`);
