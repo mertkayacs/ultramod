@@ -109,7 +109,25 @@ test('/ultra set switches live, persists by project root, and rejects unknown na
   const before = states.length
   expect((await $.command.run(command('set missing'))).text).toMatch(/Choose a set/)
   expect(states.length).toBe(before)
-  expect((await $.command.run(command('sets'))).text).toBe('essentials\nstrict\nflow\nmarathon\nquiet')
+  expect((await $.command.run(command('sets'))).text).toBe([
+    'essentials: Everyday work. Asks before risky commands, shows receipts.',
+    'strict: Production code. A receipt every turn, env dumps blocked.',
+    'flow: Fewest interruptions. Compact HUD, receipts on issues.',
+    'marathon: Long unattended runs. Refuses risky commands, auto-compacts.',
+    'quiet: Safety only, nothing drawn. Guard, secrets and pins only.',
+  ].join('\n'))
+})
+
+test('/ultra sets <name> lists all ten mods without switching and rejects unknown names', async ($, on) => {
+  const { saved } = world(on, { [projectKey('/work')]: { set: 'essentials' } })
+  const text = (await $.command.run(command('sets marathon'))).text ?? ''
+  expect(text.split('\n')).toHaveLength(10)
+  expect(text).toMatch(/^guard: on \(deny\)$/m)
+  expect(text).toMatch(/^compact: on \(auto\)$/m)
+  expect(text).toMatch(/^tidy: on \(deny\)$/m)
+  expect(text).toMatch(/^hud: on \(full\)$/m)
+  expect(saved.get(projectKey('/work'))).toEqual({ set: 'essentials' })
+  expect((await $.command.run(command('sets nope'))).text).toBe('Choose a set: essentials, strict, flow, marathon, quiet.')
 })
 
 for (const surface of ['terminal', 'desktop'] as const) {

@@ -5,6 +5,14 @@ import type { UltraModSettings, UltraOverrides, UltraSet, UltraSetName } from '.
 import type { ModId } from './mod'
 
 export const setNames = ['essentials', 'strict', 'flow', 'marathon', 'quiet'] as const
+// Shared between the control pane and `/ultra sets` so descriptions stay in sync.
+export const setNotes: Readonly<Record<UltraSetName, string>> = {
+  essentials: 'Everyday work. Asks before risky commands, shows receipts.',
+  strict: 'Production code. A receipt every turn, env dumps blocked.',
+  flow: 'Fewest interruptions. Compact HUD, receipts on issues.',
+  marathon: 'Long unattended runs. Refuses risky commands, auto-compacts.',
+  quiet: 'Safety only, nothing drawn. Guard, secrets and pins only.',
+}
 export const modIds: readonly ModId[] = ['guard', 'secrets', 'tests', 'tidy', 'loops', 'receipts', 'compact', 'notify', 'pins', 'hud']
 export const activeSet = atom({ plugin: 'ultramod', key: 'set' } as const, null)
 const setting = (mode: string, extra: Omit<UltraModSettings, 'enabled' | 'mode'> = {}): UltraModSettings => ({ enabled: mode !== 'off', mode, ...extra })
