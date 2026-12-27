@@ -123,7 +123,7 @@ Options: `Run it` / `Allow for session` / `Refuse`. In `claude -p`, on dismiss, 
 
 **Undo net:** When the command is a destructive git or rm command inside a git work tree and the user picks `Run it`, first saves a snapshot of the work tree (untracked files included) without touching the index or work tree (temporary index via `GIT_INDEX_FILE`, `git add -A`, `write-tree`, `commit-tree`, then `update-ref refs/worktree/ultramod/snapshots/<iso-time>`). The question tells the user a snapshot will be saved.
 
-`/ultra undo` lists snapshots (newest first, up to 20). `/ultra undo <n>` restores one into the work tree after a confirm (`git restore --source=<sha> --worktree -- .`), never deleting newer files.
+`/ultra undo` lists snapshots (newest first, up to 20). `/ultra undo <n>` restores one into the work tree after a confirm by loading the snapshot into a temporary index (`git read-tree <sha>`) and writing it with `git checkout-index --all --force`, keeping files created after the snapshot.
 
 `/ultra allow <risk id>` allows one risk id for the rest of the session.
 
