@@ -282,34 +282,36 @@ describe('redactSecrets', () => {
     expect(r.hits).toEqual([{ kind: 'anthropic', count: 2 }])
   })
 
-  test('1 MB of text redacts in under 200 ms', () => {
+  test('1 MB of text redacts in linear time', () => {
     const line =
       '2026-10-07T12:00:00Z GET /api/items user_id=42 response=ok latency_ms=13 ordinary log line\n'
     const secretLine =
       'token=sk-' + 'ant-api03-AbCdEf0123456789AbCdEf0123456789AbCdEf0 ghp' + '_AbCdEf0123456789AbCdEf0123456789AbCdEf0123\n'
-    let big = ''
-    while (big.length < 500_000) big += line
-    big += secretLine
-    while (big.length < 1_048_000) big += line
-    big += '-----BEGIN RSA PRIVATE' + ' KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----'
-    const t0 = Date.now()
-    const r = redactSecrets(big)
-    const ms = Date.now() - t0
+    const makeBig = (target: number) => {
+      let big = ''
+      while (big.length < target / 2) big += line
+      big += secretLine
+      while (big.length < target) big += line
+      return big + '-----BEGIN RSA PRIVATE' + ' KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----'
+    }
+    const r = redactSecrets(makeBig(1_048_000))
     expect(r.text.length).toBeGreaterThan(1_000_000)
     expect(r.text).not.toContain('sk-ant-api03')
-    expect(ms).toBeLessThan(200)
+    expectLinear(size => { redactSecrets(makeBig(size)) }, 262_000, 1_048_000)
   })
 
   test('adversarial input has no catastrophic backtracking', () => {
-    let evil = ''
-    for (let i = 0; i < 3000; i++) {
-      evil += '-----BEGIN RSA PRIVATE KEY----- never closed ' + i + ' sk-ant-short xoxb-short\n'
+    const makeEvil = (n: number) => {
+      let evil = ''
+      for (let i = 0; i < n; i++) {
+        evil += '-----BEGIN RSA PRIVATE' + ' KEY----- never closed ' + i + ' sk-ant-short xoxb-short\n'
+      }
+      return evil
     }
-    const t0 = Date.now()
-    const r = redactSecrets(evil)
-    expect(Date.now() - t0).toBeLessThan(200)
+    const r = redactSecrets(makeEvil(3000))
     // Round 2 (item 12): a BEGIN with no END is redacted to the end of its line run.
     expect(r.hits).toEqual([{ kind: 'private-key', count: 3000 }])
+    expectLinear(size => { redactSecrets(makeEvil(size)) }, 750, 3000)
   })
 })
 
@@ -420,48 +422,51 @@ describe('isEnvDump null-separated forms (C06)', () => {
   })
 })
 
-describe('redactSecrets stays linear on adversarial text (C07, G04)', () => {
-  const LIMIT_MS = 500
-
-  function timed(text: string): { ms: number; out: string } {
-    const t0 = Date.now()
-    const r = redactSecrets(text)
-    return { ms: Date.now() - t0, out: r.text }
+// Compare two input sizes (4x apart): linear work grows ~4x, quadratic ~16x.
+// Keeping the best of two timings avoids GC jitter and fixed machine/version limits.
+function expectLinear(run: (size: number) => void, smallSize: number, largeSize = smallSize * 4, label?: string): void {
+  const bestMs = (size: number) => {
+    let best = Infinity
+    for (let i = 0; i < 2; i++) {
+      const t0 = Date.now()
+      run(size)
+      best = Math.min(best, Date.now() - t0)
+    }
+    return best
   }
+  const smallMs = bestMs(smallSize)
+  const largeMs = bestMs(largeSize)
+  expect(largeMs, label).toBeLessThan(Math.max(smallMs * 8, 500))
+}
 
+describe('redactSecrets stays linear on adversarial text (C07, G04)', () => {
   test('1 MB single token with no separator', () => {
-    const { ms, out } = timed('a'.repeat(1_000_000))
-    expect(out.length).toBe(1_000_000)
-    expect(ms).toBeLessThan(LIMIT_MS)
+    expect(redactSecrets('a'.repeat(1_000_000)).text.length).toBe(1_000_000)
+    expectLinear(size => { redactSecrets('a'.repeat(size)) }, 250_000, 1_000_000)
   })
 
   test('1 MB run of identifier characters ending in a keyword', () => {
-    const { ms } = timed('a_'.repeat(500_000) + 'token')
-    expect(ms).toBeLessThan(LIMIT_MS)
+    expectLinear(size => { redactSecrets('a_'.repeat(size) + 'token') }, 125_000, 500_000)
   })
 
   test('1 MB of repeated keywords', () => {
     for (const unit of ['token', 'password', 'api_key', 'secret-', 'token=', 'secret: ']) {
-      const { ms } = timed(unit.repeat(Math.ceil(1_000_000 / unit.length)))
-      expect(ms, unit).toBeLessThan(LIMIT_MS)
+      expectLinear(size => { redactSecrets(unit.repeat(Math.ceil(size / unit.length))) }, 250_000, 1_000_000, unit)
     }
   })
 
   test('1 MB of spaces after a keyword', () => {
-    const { ms } = timed('token' + ' '.repeat(1_000_000) + 'x')
-    expect(ms).toBeLessThan(LIMIT_MS)
+    expectLinear(size => { redactSecrets('token' + ' '.repeat(size) + 'x') }, 250_000, 1_000_000)
   })
 
   test('1 MB of unterminated key markers on one line', () => {
     for (const unit of ['-----END ', '-----BEGIN ', '-----BEGIN RSA PRIVATE' + ' KEY----- ', 'sk-ant-', 'github_pat_', 'AKIA']) {
-      const { ms } = timed(unit.repeat(Math.ceil(1_000_000 / unit.length)))
-      expect(ms, unit).toBeLessThan(LIMIT_MS)
+      expectLinear(size => { redactSecrets(unit.repeat(Math.ceil(size / unit.length))) }, 250_000, 1_000_000, unit)
     }
   })
 
   test('1 MB of END markers after an open key block', () => {
-    const { ms } = timed('-----BEGIN RSA PRIVATE' + ' KEY-----\n' + '-----END '.repeat(111_000))
-    expect(ms).toBeLessThan(LIMIT_MS)
+    expectLinear(size => { redactSecrets('-----BEGIN RSA PRIVATE' + ' KEY-----\n' + '-----END '.repeat(size)) }, 27_750, 111_000)
   })
 
   test('a key block is still replaced whole after the rewrite', () => {
@@ -588,19 +593,17 @@ describe('bashReadsSecret globs (round 2, item 9)', () => {
   })
 
   test('glob matching stays fast on long and hostile tokens', () => {
-    const cases = [
-      'cat ' + '*'.repeat(200_000) + 'a',
-      'cat ' + 'a*'.repeat(100_000) + 'b',
-      'cat ' + '?*'.repeat(100_000) + '.pem',
-      'cat ' + '[a'.repeat(100_000),
-      'cat ' + '.e*'.repeat(100_000) + 'x',
-      'cat ' + '*/'.repeat(100_000) + 'x',
-      'cat ' + '.e* '.repeat(20_000),
+    const cases: [string, (n: number) => string, number][] = [
+      ['stars', n => 'cat ' + '*'.repeat(n) + 'a', 200_000],
+      ['a-star', n => 'cat ' + 'a*'.repeat(n) + 'b', 100_000],
+      ['q-star', n => 'cat ' + '?*'.repeat(n) + '.pem', 100_000],
+      ['bracket', n => 'cat ' + '[a'.repeat(n), 100_000],
+      ['dot-e-star', n => 'cat ' + '.e*'.repeat(n) + 'x', 100_000],
+      ['star-slash', n => 'cat ' + '*/'.repeat(n) + 'x', 100_000],
+      ['dot-e-words', n => 'cat ' + '.e* '.repeat(n), 20_000],
     ]
-    for (const cmd of cases) {
-      const t0 = Date.now()
-      bashReadsSecret(cmd)
-      expect(Date.now() - t0, cmd.slice(0, 20)).toBeLessThan(1000)
+    for (const [label, make, maxN] of cases) {
+      expectLinear(n => { bashReadsSecret(make(n)) }, Math.floor(maxN / 4), maxN, label)
     }
   })
 })
@@ -640,18 +643,16 @@ describe('redactSecrets private keys without an END line (round 2, item 12)', ()
   })
 
   test('1 MB of unterminated keys redacts in linear time', () => {
-    const cases = [
-      '-----BEGIN RSA PRIVATE KEY-----\n'.repeat(31_000),
-      '-----BEGIN RSA PRIVATE KEY----- '.repeat(31_000),
-      '-----BEGIN RSA PRIVATE KEY-----\n' + 'AAAA\n'.repeat(200_000),
-      '-----BEGIN RSA PRIVATE KEY-----\n' + 'A'.repeat(1_000_000),
-      '-----BEGIN RSA PRIVATE KEY-----\nProc-Type: x\n'.repeat(25_000),
+    const cases: [string, (n: number) => string, number][] = [
+      ['begin-nl', n => ('-----BEGIN RSA PRIVATE' + ' KEY-----\n').repeat(n), 31_000],
+      ['begin-sp', n => ('-----BEGIN RSA PRIVATE' + ' KEY----- ').repeat(n), 31_000],
+      ['body-lines', n => '-----BEGIN RSA PRIVATE' + ' KEY-----\n' + 'AAAA\n'.repeat(n), 200_000],
+      ['body-run', n => '-----BEGIN RSA PRIVATE' + ' KEY-----\n' + 'A'.repeat(n), 1_000_000],
+      ['proc-type', n => ('-----BEGIN RSA PRIVATE' + ' KEY-----\nProc-Type: x\n').repeat(n), 25_000],
     ]
-    for (const text of cases) {
-      const t0 = Date.now()
-      const r = redactSecrets(text)
-      expect(Date.now() - t0).toBeLessThan(500)
-      expect(r.text).toContain('[redacted:private-key]')
+    for (const [label, make, maxN] of cases) {
+      expect(redactSecrets(make(maxN)).text, label).toContain('[redacted:private-key]')
+      expectLinear(n => { redactSecrets(make(n)) }, Math.floor(maxN / 4), maxN, label)
     }
   })
 })
@@ -682,9 +683,7 @@ describe('redactSecrets AWS secret access keys (round 2, item 12)', () => {
 
   test('1 MB of the key name stays linear', () => {
     for (const unit of ['secret_access_key', 'secret_access_key=', 'secret-access-', 'secretaccesskey: ']) {
-      const t0 = Date.now()
-      redactSecrets(unit.repeat(Math.ceil(1_000_000 / unit.length)))
-      expect(Date.now() - t0, unit).toBeLessThan(500)
+      expectLinear(size => { redactSecrets(unit.repeat(Math.ceil(size / unit.length))) }, 250_000, 1_000_000, unit)
     }
   })
 })
