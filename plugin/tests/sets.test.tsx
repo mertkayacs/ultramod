@@ -265,6 +265,7 @@ test('/ultra help lists every core and mod command with its arguments and mod', 
   for (const entry of [
     'set <name>',
     'sets',
+    'sets <name>',
     'reset',
     'doctor',
     'help',
