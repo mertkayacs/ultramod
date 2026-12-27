@@ -58,6 +58,7 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
       '  pins approve    approve the project pins file for this session (pins)',
       '  compact         compact now with stored receipt instructions (compact)',
       '  compact preview show the receipt instructions without compacting (compact)',
+      '  receipts [n | json] list stored receipts, inspect receipt n, or dump JSON (receipts)',
     ].join('\n'),
   }
   if (command === 'doctor') {

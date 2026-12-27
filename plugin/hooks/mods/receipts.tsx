@@ -30,8 +30,61 @@ async function costNow(api: UltraApi): Promise<number | null> {
   }
 }
 
+function formatReceiptDetail(receipt: UltraReceipt, index: number, now: number): string {
+  const age = typeof receipt.at === 'number' ? `${fmtCountdown(now - receipt.at)} ago  ` : ''
+  const lines = [`Receipt ${index}: ${age}${receipt.text}`]
+  lines.push(`Duration: ${fmtDuration(receipt.durationMs)}`)
+  if (receipt.costUsd !== null) {
+    lines.push(`Cost: ${receipt.costUsd < 0 ? '-' : receipt.costUsd > 0 ? '+' : ''}${fmtUsd(Math.abs(receipt.costUsd))}`)
+  }
+  lines.push(receipt.files.length ? `Files (${receipt.files.length}):\n${receipt.files.map(f => `  - ${f}`).join('\n')}` : 'Files: none')
+  if (receipt.commands.length) {
+    lines.push(`Commands (${receipt.commands.length}):`)
+    for (const run of receipt.commands) {
+      const status = run.passed ? 'passed' : 'failed'
+      const detail = run.error ? `: ${run.error}` : ''
+      lines.push(`  - [${status}] ${run.command}${detail}`)
+    }
+  } else {
+    lines.push('Commands: none')
+  }
+  if (receipt.unverified.length) {
+    lines.push(`Unverified (${receipt.unverified.length}):\n${receipt.unverified.map(u => `  - ${u}`).join('\n')}`)
+  }
+  return lines.join('\n')
+}
+
 export const receipts: UltraMod = {
   id: 'receipts',
+  commands: {
+    receipts: async (api, args) => {
+      const history = [...(await read(api, receiptHistory))].reverse()
+      const value = args.trim()
+      if (value === 'json') {
+        return { text: JSON.stringify(history, null, 2) }
+      }
+      if (!history.length) {
+        return { text: 'No receipts recorded yet.' }
+      }
+      const now = await api.clock.now()
+      if (!value) {
+        const lines = history.map((receipt, i) => {
+          const age = typeof receipt.at === 'number' ? `${fmtCountdown(now - receipt.at)} ago  ` : ''
+          return `${i + 1}  ${age}${receipt.text}`
+        })
+        return { text: ['Receipts, newest first:', ...lines].join('\n') }
+      }
+      const index = Number(value)
+      if (!Number.isInteger(index) || index < 1 || index > history.length) {
+        return { text: `Choose a receipt number from /ultra receipts (1 to ${history.length}).` }
+      }
+      const picked = history[index - 1]
+      if (!picked) {
+        return { text: `Choose a receipt number from /ultra receipts (1 to ${history.length}).` }
+      }
+      return { text: formatReceiptDetail(picked, index, now) }
+    },
+  },
   sessionStart: { run: () => { current = null } },
   sessionEnd: { run: () => { current = null } },
   sessionRestart: {
