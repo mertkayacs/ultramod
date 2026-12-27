@@ -233,6 +233,49 @@ describe('claimsIn', () => {
     const c = claimsIn('I refactored the parser and added two files.')
     expect(c.tests || c.build || c.typecheck || c.lint).toBe(false)
   })
+
+  test('inline code spans do not count as claims', () => {
+    const cases = [
+      'The receipt warns on `tests pass`.',
+      'Look for `build succeeds` in the summary.',
+      'The pattern matches `type check passes` in prose.',
+      'Mentioning `lint is clean` in backticks is an example.',
+      'Multiple examples: `tests pass`, `build succeeds`, `type check passes`, and `lint is clean`.',
+      'Double backticks `` `tests pass` and build succeeds `` stay ignored.',
+    ]
+    for (const answer of cases) {
+      const c = claimsIn(answer)
+      expect(c.tests || c.build || c.typecheck || c.lint, answer).toBe(false)
+    }
+  })
+
+  test('fenced code blocks do not count as claims', () => {
+    const cases = [
+      'Example output:\n```\ntests pass\nbuild succeeds\ntype check passes\nlint is clean\n```',
+      'Example markdown:\n```markdown\nAll tests pass and the build succeeds.\nThe type check passes and lint is clean.\n```',
+      'Tilde fence:\n~~~\ntests pass\nbuild succeeds\ntype check passes\nlint is clean\n~~~',
+      'Nested fence:\n````md\n```\ntests pass\n```\n````',
+    ]
+    for (const answer of cases) {
+      const c = claimsIn(answer)
+      expect(c.tests || c.build || c.typecheck || c.lint, answer).toBe(false)
+    }
+  })
+
+  test('prose claims and negations still work alongside code examples', () => {
+    const mixed = claimsIn(
+      'The example `build succeeds` is just docs, while tests pass and lint is clean.'
+    )
+    expect(mixed.tests).toBe(true)
+    expect(mixed.lint).toBe(true)
+    expect(mixed.build).toBe(false)
+    expect(mixed.typecheck).toBe(false)
+
+    const negated = claimsIn(
+      '```\nbuild succeeds\n```\nDo not assume tests pass, and verify that the type check passes.'
+    )
+    expect(negated.tests || negated.build || negated.typecheck || negated.lint).toBe(false)
+  })
 })
 
 describe('exitProvesAll', () => {

@@ -335,18 +335,90 @@ const GUARD =
   /\b(if|once|when|unless|until|after|before|should|would|could|might|may|hopes?|expects?|expected|assuming|provided|in\s+case|so\s+that|verify|confirm|to\s+confirm|check\s+that|make\s+sure|be\s+sure|not|no|never|n't|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't)\s+(\w+\s+){0,3}$/i
 
 /**
+ * Replace Markdown fenced code blocks (``` / ~~~) and inline code spans with
+ * spaces so verification phrases inside code examples do not register as claims.
+ */
+function stripMarkdownCode(answer: string): string {
+  // First strip fenced code blocks line by line.
+  const lines = answer.split('\n')
+  const nonFence: string[] = []
+  let fenceChar = ''
+  let fenceLen = 0
+  for (const line of lines) {
+    const trimmed = line.replace(/\r$/, '')
+    if (!fenceChar) {
+      const open = trimmed.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+      // CommonMark: backtick info strings cannot contain backticks.
+      if (open && !(open[1].startsWith('`') && open[2].includes('`'))) {
+        fenceChar = open[1][0]
+        fenceLen = open[1].length
+        nonFence.push('')
+        continue
+      }
+      nonFence.push(line)
+    } else {
+      const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}[ \\t]*$`)
+      if (closeRe.test(trimmed)) {
+        fenceChar = ''
+        fenceLen = 0
+      }
+      nonFence.push('')
+    }
+  }
+
+  // Then strip inline code spans (`...`, ``...``, etc.) while leaving
+  // unmatched backticks intact as prose.
+  const text = nonFence.join('\n')
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    if (text.charAt(i) !== '`') {
+      out += text.charAt(i)
+      i++
+      continue
+    }
+    let ticks = 0
+    while (i + ticks < text.length && text.charAt(i + ticks) === '`') ticks++
+    let j = i + ticks
+    let closed = false
+    while (j < text.length) {
+      if (text.charAt(j) === '`') {
+        let run = 0
+        while (j + run < text.length && text.charAt(j + run) === '`') run++
+        if (run === ticks) {
+          i = j + run
+          out += ' '
+          closed = true
+          break
+        }
+        j += run
+      } else {
+        j++
+      }
+    }
+    if (!closed) {
+      out += text.slice(i, i + ticks)
+      i += ticks
+    }
+  }
+  return out
+}
+
+/**
  * Which passing claims an answer makes in precise English: tests, build,
  * typecheck, lint. Negations and conditions ("tests do not pass", "if the
  * tests pass", "once tests pass", "make sure the tests pass", "should pass")
- * never count.
+ * never count. Matches inside Markdown inline code spans and fenced code
+ * blocks are ignored.
  */
 export function claimsIn(answer: string): Claims {
+  const prose = stripMarkdownCode(answer)
   const result: Claims = { tests: false, build: false, typecheck: false, lint: false }
   for (const p of CLAIM_PATTERNS) {
     p.re.lastIndex = 0
     let m: RegExpExecArray | null
-    while ((m = p.re.exec(answer)) !== null) {
-      const prefix = answer.slice(Math.max(0, m.index - 45), m.index)
+    while ((m = p.re.exec(prose)) !== null) {
+      const prefix = prose.slice(Math.max(0, m.index - 45), m.index)
       if (GUARD.test(prefix)) continue
       result[p.kind] = true
     }
