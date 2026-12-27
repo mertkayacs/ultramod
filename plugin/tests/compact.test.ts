@@ -4,7 +4,12 @@ import type { On, RenderPropsOf, SessionUsage } from 'claude-code'
 import { compactInstructions } from '../hooks/mods/compact'
 import type { UltraCompact, UltraReceipt } from '../types/index'
 
-const BAND: RenderPropsOf['AbovePrompt'] = { hasSurvey: false, isWorking: false, maxRows: 5, bodyColumns: 160, scroll: { offset: 0, bodyRows: 5 }, view: {} }
+// Include `isCollapsed` for Claude Code 2.1.357+ while avoiding excess-property
+// errors on older CI declarations (2.1.287/2.1.292/2.1.302) where it does not exist.
+const BAND = {
+  hasSurvey: false, isWorking: false, maxRows: 5, bodyColumns: 160,
+  scroll: { offset: 0, bodyRows: 5 }, view: {}, isCollapsed: false,
+} satisfies Omit<RenderPropsOf['AbovePrompt'], 'isCollapsed'> & { isCollapsed: boolean } as RenderPropsOf['AbovePrompt']
 const KEEP = 'Keep the current task, the decisions made and the next steps.'
 
 // Compact reads the same world the HUD draws from; the other mods stay out of the way.

@@ -6,10 +6,12 @@ import type { UltraMod } from '../hooks/core/mod'
 import { createSets, resolveSet } from '../hooks/core/sets'
 import type { UltraTurn } from '../types/index'
 
-const BAND: RenderPropsOf['AbovePrompt'] = {
+// Include `isCollapsed` for Claude Code 2.1.357+ while avoiding excess-property
+// errors on older CI declarations (2.1.287/2.1.292/2.1.302) where it does not exist.
+const BAND = {
   hasSurvey: false, isWorking: false, maxRows: 5, bodyColumns: 160,
-  scroll: { offset: 0, bodyRows: 5 }, view: {},
-}
+  scroll: { offset: 0, bodyRows: 5 }, view: {}, isCollapsed: false,
+} satisfies Omit<RenderPropsOf['AbovePrompt'], 'isCollapsed'> & { isCollapsed: boolean } as RenderPropsOf['AbovePrompt']
 
 const usage = (): SessionUsage => ({
   startedAt: 0,
@@ -45,6 +47,20 @@ const PANE: RenderPropsOf['Pane'] = { title: 'Ultra Mod', isFocused: true, bodyC
 
 const command = (args: string) => ({ command: 'ultra', args, origin: { kind: 'composer' } as const, presentation: { isFullscreen: false, columns: 160 } })
 
+type BoxElement = Extract<RenderElement, { type: 'Box' }>
+const isBox = (node: RenderNode): node is BoxElement => typeof node !== 'string' && node.type === 'Box'
+
+// `render` wraps Ultra Mod's rows in a column Box before the downstream tree;
+// locate those row Boxes whether the runner keeps or flattens that wrapper.
+function hudRows(tree: RenderElement): BoxElement[] {
+  if (tree.type !== 'Box') throw new Error('HUD must preserve the downstream tree in a column Box')
+  const first = tree.children?.[0]
+  if (first && isBox(first) && first.props?.flexDirection === 'column') {
+    return (first.children ?? []).filter(isBox)
+  }
+  return (tree.children ?? []).filter(isBox)
+}
+
 test('HUD keeps priority segments within bodyColumns on terminal and desktop', async ($, on) => {
   world(on)
   await $.turn.start({ turnId: 'main', text: '' })
@@ -74,7 +90,7 @@ test('HUD keeps priority segments within bodyColumns on terminal and desktop', a
         expect(model).toBeDefined()
         expect(badge?.props.dimColor).toBe(true)
       }
-      const rowTree = tree.children?.[0]
+      const rowTree = hudRows(tree)[0]
       expect(rowTree).toMatchObject({ type: 'Box', props: { width: bodyColumns, flexDirection: 'row' } })
       await ui.unmount()
     }
@@ -385,8 +401,8 @@ test('HUD fits whole segments into bodyColumns at every width', async ($, on) =>
       const ui = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', viewport: { columns: 240, rows: 30 }, props: { ...BAND, bodyColumns, isWorking: true } })
       const tree = await ui.drawn()
       if (tree.type !== 'Box') throw new Error('HUD must preserve the downstream tree in a column Box')
-      const row = tree.children?.[0]
-      if (typeof row === 'string' || !row || row.type !== 'Box') throw new Error('HUD must draw its own row first')
+      const row = hudRows(tree)[0]
+      if (!row) throw new Error('HUD must draw its own row first')
       let cells = 0
       for (const child of row.children ?? []) {
         if (typeof child === 'string') throw new Error('HUD must draw elements, not bare text')
@@ -416,8 +432,6 @@ test('Compact now stays on screen at every width the button itself fits', async 
   readings.context.percent = 90
   readings.cost = { usd: 12.34 }
   await $.turn.start({ turnId: 'main', text: '' })
-  type BoxElement = Extract<RenderElement, { type: 'Box' }>
-  const isBox = (node: RenderNode): node is BoxElement => typeof node !== 'string' && node.type === 'Box'
   const rowCells = (row: BoxElement): number => (row.children ?? []).reduce((used: number, child) => {
     if (typeof child === 'string') throw new Error('rows hold elements, not bare text')
     if (child.type === 'Button') return used + '[ Compact now ]'.length
@@ -433,7 +447,7 @@ test('Compact now stays on screen at every width the button itself fits', async 
       expect(await ui.find({ type: 'Button', text: 'Compact now' }), where).toBeDefined()
       const tree = await ui.drawn()
       if (tree.type !== 'Box') throw new Error('HUD must preserve the downstream tree in a column Box')
-      const rows = (tree.children ?? []).filter(isBox)
+      const rows = hudRows(tree)
       expect(rows.length, where).toBeGreaterThan(0)
       for (const row of rows) {
         expect(rowCells(row), where).toBeLessThanOrEqual(bodyColumns)

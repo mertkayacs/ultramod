@@ -35,7 +35,7 @@ function world(on: On, set?: UltraSet) {
     state.allow = e.value as typeof state.allow
     return next(e)
   })
-  on('tool.check', () => state.verdict)
+  on('tool.check', ($, e) => (String(e.tool) === 'AskUserQuestion' ? { decision: 'allow' } : state.verdict))
   on('process.run', ($, e) => {
     // The away notification probes the platform as soon as a dialog opens; it is not part of the git sequence.
     if (['uname', 'which', 'notify-send'].includes(String(e.argv[0]))) return bad()
