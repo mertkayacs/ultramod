@@ -175,6 +175,24 @@ test('limit thresholds use semantic colors on both surfaces', async ($, on) => {
   }
 })
 
+test('unknown rate-limit kinds show readable labels with spaces', async ($, on) => {
+  const readings = usage()
+  readings.rateLimits = [
+    ...readings.rateLimits,
+    { kind: 'some_new_limit' as never, percentUsed: 12 },
+    { kind: 'extra-limit_kind' as never, percentUsed: 34 },
+  ]
+  world(on, readings)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ plugin: 'ultramod', surface, component: 'AbovePrompt', props: { ...BAND, bodyColumns: 160 } })
+    expect(await ui.find({ type: 'Text', text: /^5h 41%/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^7d 18%/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'some new limit 12%' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'extra limit kind 34%' })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
 test('the ten-cell context bar clamps at zero and full usage', async ($, on) => {
   const { readings } = world(on)
   readings.rateLimits = []

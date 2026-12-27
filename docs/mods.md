@@ -9,7 +9,7 @@ One row, width-adaptive. Segments drop from the end when narrow.
 **Segments (priority order):**
 
 1. Context: 10-cell bar plus `62% 124k/200k`. Colour by threshold: under 60 normal, 60–80 warning, 80+ error.
-2. Limits: `5h 41% resets 2h13m` and `7d 18% resets 3d4h` (time until `resetsAt`; the short form drops `resets <time>`). Hidden when `rateLimits` is empty.
+2. Limits: `5h 41% resets 2h13m` and `7d 18% resets 3d4h` (time until `resetsAt`; the short form drops `resets <time>`). Any other rate-limit `kind` replaces underscores and hyphens with spaces (e.g. `some_new_limit` becomes `some new limit`). Hidden when `rateLimits` is empty.
 3. Turn: while a turn runs, `1m12s 3 edits 2 cmds`. Idle, the last turn's time.
 4. Cost: `$1.84` session total.
 5. Model: short model name from `$.session.model()`.
