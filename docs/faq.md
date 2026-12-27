@@ -78,7 +78,7 @@ Essentials and strict: warning toast at 70%, **Compact now** in the HUD at 85%. 
 The warning can appear again after context drops below 70% or a successful compaction resets it. A clear or fork also starts a new warning cycle. Crossing 85% adds no second toast if the warning already appeared; look for **Compact now** above the prompt.
 
 ### What goes into the compaction instructions?
-From the last 20 receipts: files changed (up to 30), failed commands with last error line, unverified claims, and the closing line "Keep the current task, the decisions made and the next steps." Capped at 2,000 characters.
+From the last 20 receipts: files changed (up to 30), failed commands with the first non-empty failure-output line stored in each receipt, unverified claims, and the closing line "Keep the current task, the decisions made and the next steps." Capped at 2,000 characters.
 
 ## Notify
 
