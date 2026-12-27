@@ -165,8 +165,13 @@ export const guard: UltraMod = {
     allow: async (api, args) => {
       const value = args.trim()
       if (!value) {
-        const risks = await allowIds(api)
-        return { text: risks.length ? `Allowed this session: ${risks.join(', ')}` : 'No risk ids are allowed this session. Use /ultra allow <risk id>.' }
+        const allowed = await read(api, allow)
+        const entries = [...allowed.risks, ...allowed.paths]
+        return {
+          text: entries.length
+            ? `Allowed this session: ${entries.join(', ')}`
+            : 'No risk ids or secret paths are allowed this session. Use /ultra allow <risk id or path>.',
+        }
       }
       if (!looksLikeRiskId(value)) return null
       await update(api, allow, held => addAllowedRisk(held, value))
