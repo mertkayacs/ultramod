@@ -32,7 +32,7 @@ All hooks are declared and registered in `hooks/register.tsx`, one `on(...)` lin
 | Hook | When it runs | What it decides |
 |---|---|---|
 | `session.start` | a session starts | nothing: starts the HUD over, reads the project's set and registers `/ultra`, then passes the event on unchanged |
-| `classic.SessionStart` | a conversation is cleared, resumed or forked | nothing: the same as above, and clears this session's receipts and context warnings, then passes the event on unchanged |
+| `classic.SessionStart` | a conversation is cleared, resumed or forked | nothing: the same as above; `clear` also clears this session's receipt history and resets its context warnings, `fork` resets the context warnings only, and `resume` does neither, then passes the event on unchanged |
 | `turn.start` | a turn starts | nothing: starts the turn timer and the receipt, then passes the event on unchanged |
 | `turn.complete` | a turn ends | whether a receipt line goes under the answer (receipts), whether to show a context warning (compact), whether to send a "finished" notification (notify) |
 | `session.end` | a session ends | nothing: stops the HUD timer, then passes the event on unchanged |
@@ -62,7 +62,7 @@ Nothing leaves your computer. Ultra Mod contacts no host, opens no network conne
 
 The only text it hands to another program is the desktop notification, which goes to the notifier on your own computer: the project folder name and a short reason, such as "my-app needs you: guard: run `git reset --hard`?" or "my-app finished in 2m10s". A command quoted there has known token formats masked first and is cut at 120 characters. It goes out through Claude Code's `$.process.run` call, which starts one program on your computer with the arguments listed below, waits for it to exit and returns its exit code and output; that program shows the notification and exits. A soft chime plays through Claude Code's `$.audio.play` when notification sounds are on.
 
-The one exception you choose yourself: in the marathon set, compact asks Claude Code to compact the conversation at 88% context through `$.session.compact`. That is Claude Code's own `/compact`, which sends the conversation to your model as `/compact` always does.
+The one exception you choose yourself: compact asks Claude Code to compact the conversation through `$.session.compact`, whether you run `/ultra compact` yourself or, in the marathon set, it runs automatically at 88% context. Both use the same compaction path. That is Claude Code's own `/compact`, which sends the conversation to your model as `/compact` always does.
 
 ## Hosts it contacts
 
