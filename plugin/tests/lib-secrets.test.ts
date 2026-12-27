@@ -587,21 +587,55 @@ describe('bashReadsSecret globs (round 2, item 9)', () => {
     expect(bashReadsSecret('cat .en?', ['.env'])).toBeNull()
   })
 
-  test('glob matching stays fast on long and hostile tokens', () => {
-    const cases = [
-      'cat ' + '*'.repeat(200_000) + 'a',
-      'cat ' + 'a*'.repeat(100_000) + 'b',
-      'cat ' + '?*'.repeat(100_000) + '.pem',
-      'cat ' + '[a'.repeat(100_000),
-      'cat ' + '.e*'.repeat(100_000) + 'x',
-      'cat ' + '*/'.repeat(100_000) + 'x',
-      'cat ' + '.e* '.repeat(20_000),
-    ]
-    for (const cmd of cases) {
-      const t0 = Date.now()
-      bashReadsSecret(cmd)
-      expect(Date.now() - t0, cmd.slice(0, 20)).toBeLessThan(1000)
+  // A limit in milliseconds depends on the machine. Twice the command should take about
+  // twice the time: linear work doubles, quadratic work quadruples. Each command is its own
+  // test, so none comes near the five seconds the runner allows.
+  describe('glob matching stays fast on long and hostile tokens', () => {
+    // A short command is timed as two or three calls in a row, a window of about 70 ms that
+    // is long enough to time on a busy machine.
+    const staysLinear = (unit: string, full: number, tail = '', calls = 1) => {
+      test(`${full} of ${JSON.stringify(unit)}`, () => {
+        const cmd = (n: number) => 'cat ' + unit.repeat(n) + tail
+        const ms = (commands: string[]) => {
+          const t0 = Date.now()
+          for (const command of commands) bashReadsSecret(command)
+          return Date.now() - t0
+        }
+        // The length shrinks while a call at an eighth takes 80 ms, a slow or busy machine:
+        // the rounds below would outlast the runner, and the doubling shows at any length.
+        let times = full
+        while (times > full / 8 && ms([cmd(times / 8)]) > 80) times /= 2
+        // Linear work makes twice as many half-length calls take as long as the full ones.
+        const short = cmd(times / 2)
+        const long = cmd(times)
+        const shortCalls: string[] = []
+        const longCalls: string[] = []
+        for (let i = 0; i < calls; i++) {
+          shortCalls.push(short, short)
+          longCalls.push(long)
+        }
+        let shortMs = Infinity
+        let longMs = Infinity
+        // Both windows run in a round, so a busy moment slows both, and the best time counts.
+        // The rounds go on while the windows disagree by more than a fifth.
+        const start = Date.now()
+        for (let round = 0; round < 6 && (round === 0 || (Date.now() - start < 2500 && longMs / shortMs > 1.2)); round++) {
+          shortMs = Math.min(shortMs, ms(shortCalls))
+          longMs = Math.min(longMs, ms(longCalls))
+        }
+        // A few milliseconds cannot be timed with this clock, and are no problem here.
+        if (longMs < 10) return
+        const ratio = longMs / shortMs
+        expect(ratio, `${shortCalls.length} half-length calls in ${shortMs} ms, ${longCalls.length} full ones in ${longMs} ms`).toBeLessThan(1.5)
+      })
     }
+    staysLinear('*', 200_000, 'a', 2)
+    staysLinear('a*', 100_000, 'b')
+    staysLinear('?*', 100_000, '.pem', 3)
+    staysLinear('[a', 100_000)
+    staysLinear('.e*', 100_000, 'x')
+    staysLinear('*/', 100_000, 'x', 3)
+    staysLinear('.e* ', 20_000, '', 2)
   })
 })
 
