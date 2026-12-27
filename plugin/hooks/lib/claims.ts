@@ -1,7 +1,7 @@
 // Receipts claim checking from SPEC 4.2: which commands count as test, build,
 // typecheck or lint runs, and which English phrases claim they pass.
 // Plain TypeScript, no imports.
-import { splitCommand, commandTokens, baseName, tokens } from './shell'
+import { splitCommand, commandTokens, baseName, tokens, shellInvocation } from './shell'
 
 export type CommandKind = 'test' | 'build' | 'typecheck' | 'lint'
 
@@ -263,13 +263,17 @@ export function commandKind(cmd: string): CommandKind | null {
  * Whether a zero exit of the whole line proves every command in it passed.
  * It does for a plain && chain. After a ;, |, || or & the last command alone
  * sets the exit code, so `npm test || true` and `npm test | tail` exit 0 when
- * the tests fail. Quoted text is skipped; a line the scan does not follow
- * (substitutions, process substitutions, heredocs, an open quote) counts as
- * not proven.
+ * the tests fail. Quoted text is skipped except when handed to a shell via
+ * `-c` (e.g. `bash -c`, `sh -c`, `bash -lc`) or `eval`, whose body is checked
+ * recursively. A line the scan does not follow (substitutions, process
+ * substitutions, heredocs, an open quote, deep nesting) counts as not proven.
  */
-export function exitProvesAll(cmd: string): boolean {
+export function exitProvesAll(cmd: string, depth = 0): boolean {
+  if (depth > 3) return false
   const line = cmd.trim()
   let quote = ''
+  const segments: string[] = []
+  let segStart = 0
   for (let i = 0; i < line.length; i++) {
     const c = line.charAt(i)
     const next = line.charAt(i + 1)
@@ -283,15 +287,33 @@ export function exitProvesAll(cmd: string): boolean {
     else if (c === '\\') i++
     else if (c === '&') {
       // && joins, and >&, <& and &> belong to a redirect; a lone & backgrounds.
-      if (next === '&') i++
-      else if (next !== '>' && line.charAt(i - 1) !== '>' && line.charAt(i - 1) !== '<') return false
+      if (next === '&') {
+        segments.push(line.slice(segStart, i))
+        i++
+        segStart = i + 1
+      } else if (next !== '>' && line.charAt(i - 1) !== '>' && line.charAt(i - 1) !== '<') return false
     } else if (c === '|' || c === ';' || c === '`' || c === '\n') return false
     else if (c === '$' && next === '(') return false
     else if (c === '<' && next === '<') return false
     // <(npm test) and >(npm test) run beside the command, whose exit ignores theirs.
     else if ((c === '<' || c === '>') && next === '(') return false
+    else if (c === '(' || c === ')') {
+      segments.push(line.slice(segStart, i))
+      segStart = i + 1
+    }
   }
-  return quote === ''
+  if (quote !== '') return false
+  segments.push(line.slice(segStart))
+
+  for (const seg of segments) {
+    const trimmed = seg.trim()
+    if (trimmed === '') continue
+    const run = shellInvocation(trimmed)
+    if (run !== null && run.kind === 'body') {
+      if (!exitProvesAll(run.body, depth + 1)) return false
+    }
+  }
+  return true
 }
 
 export interface Claims {

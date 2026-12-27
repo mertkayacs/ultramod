@@ -251,8 +251,12 @@ describe('exitProvesAll', () => {
     "echo 'a || b' && npm test",
     'npm test -- --grep "a || b"',
     'npm test -- -t foo\\|bar',
+    'npm test -- -t "a; b"',
     'cd app &&   npm test\n',
     'npm run build \\\n  && npm test',
+    'bash -c "npm run build && npm test"',
+    'bash -lc "npm test"',
+    "sh -c 'npm run build && npm test'",
   ]
   const NOT = [
     'npm test || true',
@@ -270,6 +274,14 @@ describe('exitProvesAll', () => {
     "npm test 'unterminated",
     'npm test "unterminated',
     'npm test --reporter=a|b',
+    'bash -c "npm test || true"',
+    'bash -c "npm test; echo done"',
+    'bash -c "npm run build; npm test"',
+    "sh -c 'npm test | tee log'",
+    'bash -lc "npm test & wait"',
+    'cd app && bash -c "npm test || true"',
+    '(bash -c "npm test || true")',
+    'bash -c \'bash -c "npm test || true"\'',
   ]
   for (const cmd of PROVES) {
     test(`a zero exit proves ${JSON.stringify(cmd)}`, () => {
