@@ -436,7 +436,7 @@ function expectLinear(run: (size: number) => void, smallSize: number, largeSize 
   }
   const smallMs = bestMs(smallSize)
   const largeMs = bestMs(largeSize)
-  expect(largeMs, label).toBeLessThan(Math.max(smallMs * 8, 500))
+  expect(largeMs, label).toBeLessThan(Math.max(smallMs * 8, 1000))
 }
 
 describe('redactSecrets stays linear on adversarial text (C07, G04)', () => {

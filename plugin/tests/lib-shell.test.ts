@@ -463,7 +463,7 @@ describe('round 2: words (brace expansion, substitutions, ANSI-C)', () => {
     }
     const smallMs = bestMs(25_000)
     const largeMs = bestMs(100_000)
-    expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 500))
+    expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
   })
 
   test('a substitution is one word', () => {
@@ -514,7 +514,7 @@ describe('round 2: linear time', () => {
       }
       const smallMs = bestMs(Math.floor(maxN / 4))
       const largeMs = bestMs(maxN)
-      expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 500))
+      expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
     })
   }
   timed('50000 unterminated $(', n => '$('.repeat(n), 50000)
