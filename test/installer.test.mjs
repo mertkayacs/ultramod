@@ -43,6 +43,10 @@ const STUB = [
   '  exit 0',
   'fi',
   'if [ "$1 $2 $3" = "plugin marketplace list" ]; then',
+  '  if [ -n "$STUB_MARKETPLACE_EXIT" ]; then',
+  '    printf "%s\\n" "marketplace query failed" >&2',
+  '    exit "$STUB_MARKETPLACE_EXIT"',
+  '  fi',
   "  printf '%s\\n' 'Configured marketplaces:' ''",
   '  if [ -n "$STUB_MARKETPLACE" ]; then',
   "    printf '%s\\n' \"  - $STUB_MARKETPLACE\" '    Source: GitHub (mertkayacs/ultramod)'",
@@ -50,6 +54,10 @@ const STUB = [
   '  exit 0',
   'fi',
   'if [ "$1 $2" = "plugin list" ]; then',
+  '  if [ -n "$STUB_PLUGIN_EXIT" ]; then',
+  '    printf "%s\\n" "plugin query failed" >&2',
+  '    exit "$STUB_PLUGIN_EXIT"',
+  '  fi',
   "  printf '%s\\n' 'Installed plugins:' ''",
   '  if [ -n "$STUB_PLUGIN" ]; then',
   "    printf '%s\\n' \"  - $STUB_PLUGIN\" '    Version: 1.0.0' '    Scope: user' \"    Status: ${STUB_PLUGIN_STATUS:-enabled}\"",
@@ -492,6 +500,32 @@ test('doctor flags an old claude', { skip: !POSIX }, () => {
   const result = runCli(['doctor'], env);
   assert.equal(result.status, 1);
   assert.match(result.stdout, /2\.0\.0 too old \(need 2\.1\.287\+\)/);
+});
+
+test('doctor reports a failed marketplace probe without calling it missing', { skip: !POSIX }, () => {
+  const { env } = stubEnv({
+    STUB_MARKETPLACE_EXIT: '2',
+    STUB_PLUGIN: 'ultramod@ultramod',
+  });
+  const result = runCli(['doctor'], env);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^marketplace ultramod: unknown \(could not query marketplaces, exit 2\)$/m);
+  assert.doesNotMatch(result.stdout, /marketplace ultramod: missing/);
+  assert.match(result.stdout, /^plugin ultramod@ultramod: installed, enabled$/m);
+  assert.match(result.stdout, /doctor: 1 problem\(s\)/);
+});
+
+test('doctor reports a failed plugin probe without calling it not installed', { skip: !POSIX }, () => {
+  const { env } = stubEnv({
+    STUB_MARKETPLACE: 'ultramod',
+    STUB_PLUGIN_EXIT: '3',
+  });
+  const result = runCli(['doctor'], env);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^marketplace ultramod: present$/m);
+  assert.match(result.stdout, /^plugin ultramod@ultramod: unknown \(could not query plugins, exit 3\)$/m);
+  assert.doesNotMatch(result.stdout, /plugin ultramod@ultramod: not installed/);
+  assert.match(result.stdout, /doctor: 1 problem\(s\)/);
 });
 
 test('the installer entry point is guarded against imports', () => {
