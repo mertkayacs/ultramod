@@ -4,7 +4,7 @@ import { fmtCountdown, fmtDuration, fmtUsd } from '../core/format'
 import type { UltraApi } from '../core/api'
 import type { UltraMod } from '../core/mod'
 import { settingsFor } from '../core/sets'
-import { claimsIn, commandKind, exitProvesAll } from '../lib/claims'
+import { claimsIn, commandKinds, exitProvesAll } from '../lib/claims'
 
 // The validator wants every atom in a const of the file that reads and writes it.
 const receiptHistory = atom({ plugin: 'ultramod', key: 'receipts' } as const, [] as UltraReceipt[])
@@ -21,6 +21,10 @@ type CollectedTurn = {
 }
 let current: CollectedTurn | null = null
 const labels: Record<UltraCommandKind, string> = { test: 'tests', build: 'build', typecheck: 'type check', lint: 'lint' }
+
+function checks(run: UltraCommandRun, kind: UltraCommandKind): boolean {
+  return run.kinds?.includes(kind) ?? run.kind === kind
+}
 
 async function costNow(api: UltraApi): Promise<number | null> {
   try {
@@ -111,8 +115,12 @@ export const receipts: UltraMod = {
         if (e.tool === 'Bash' && typeof e.command === 'string') {
           const error = result.isError ? (result.text ?? (typeof result.result === 'string' ? result.result : '')).split('\n').find(line => line.trim())?.trim() : undefined
           // A zero exit vouches for the tests only when nothing after them sets the exit code.
-          const kind = result.isError || exitProvesAll(e.command) ? commandKind(e.command) : null
-          held.commands.push({ command: e.command, kind, passed: !result.isError, sequence, ...(error ? { error } : {}) })
+          const kinds = result.isError || exitProvesAll(e.command) ? commandKinds(e.command) : []
+          held.commands.push({
+            command: e.command, kind: kinds[0] ?? null, passed: !result.isError, sequence,
+            ...(!result.isError && kinds.length > 1 ? { kinds } : {}),
+            ...(error ? { error } : {}),
+          })
         } else if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool) && !result.isError) {
           // The envelope is a union, so read the path argument by name rather
           // than through a narrowing the removed tools have left behind.
@@ -145,7 +153,7 @@ export const receipts: UltraMod = {
       const kinds = ['test', 'build', 'typecheck', 'lint'] as const
       for (const kind of kinds) {
         const claimed = kind === 'test' ? claims.tests : claims[kind]
-        if (claimed && !commands.some(run => run.kind === kind && run.passed && run.sequence > held.lastEdit)) {
+        if (claimed && !commands.some(run => run.passed && run.sequence > held.lastEdit && checks(run, kind))) {
           unverified.push(`says ${labels[kind]} ${kind === 'test' ? 'pass' : 'passes'}, no passing ${kind} run after the last edit`)
         }
       }
@@ -155,7 +163,7 @@ export const receipts: UltraMod = {
       if (held.files.size) parts.push(`${held.files.size} ${held.files.size === 1 ? 'file' : 'files'}`)
       if (commands.length) parts.push(`${commands.length} ${commands.length === 1 ? 'cmd' : 'cmds'}${failed ? ` (${failed} failed)` : ''}`)
       for (const kind of kinds) {
-        const last = commands.findLast(run => run.kind === kind)
+        const last = commands.findLast(run => checks(run, kind))
         if (last) parts.push(`${labels[kind]} ${last.passed ? 'passed' : 'failed'}`)
       }
       parts.push(fmtDuration(e.durationMs))

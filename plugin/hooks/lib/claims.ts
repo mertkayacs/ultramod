@@ -243,6 +243,15 @@ function classifySimple(simple: string): CommandKind | null {
   return classifyWord(wrappedTool(words))
 }
 
+export function commandKinds(cmd: string): CommandKind[] {
+  const kinds = new Set<CommandKind>()
+  for (const simple of splitCommand(cmd)) {
+    const kind = classifySimple(simple)
+    if (kind !== null) kinds.add(kind)
+  }
+  return [...kinds].sort((a, b) => RANK[b] - RANK[a])
+}
+
 /**
  * The strongest kind a command stands for (test > typecheck > build > lint),
  * or null. Covers npm/pnpm/yarn/bun run scripts, npx, vitest, jest, pytest
@@ -251,12 +260,7 @@ function classifySimple(simple: string): CommandKind | null {
  * tsc, eslint and ruff. --help answers null.
  */
 export function commandKind(cmd: string): CommandKind | null {
-  let best: CommandKind | null = null
-  for (const simple of splitCommand(cmd)) {
-    const k = classifySimple(simple)
-    if (k !== null && (best === null || RANK[k] > RANK[best])) best = k
-  }
-  return best
+  return commandKinds(cmd)[0] ?? null
 }
 
 /**
