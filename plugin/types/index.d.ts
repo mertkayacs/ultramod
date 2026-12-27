@@ -29,6 +29,7 @@ export type UltraCommandKind = 'test' | 'build' | 'typecheck' | 'lint'
 export type UltraCommandRun = {
   command: string
   kind: UltraCommandKind | null
+  kinds?: UltraCommandKind[]
   passed: boolean
   sequence: number
   error?: string

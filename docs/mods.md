@@ -49,6 +49,8 @@ receipt · 3 files · 5 cmds (1 failed) · tests passed · 2m14s · +$0.42
 unverified: says tests pass, no passing test run after the last edit
 ```
 
+A successful `npm run build && npm test` counts as one command and verifies both the build and the tests. A line joined with `;`, `||`, `|` or `&` cannot verify a pass because it can hide a failure.
+
 Never blocks, never loops.
 
 **Modes:** `tools` (default: a receipt when the turn used a tool), `always`, `issues` (only when something failed or a claim is unverified), `off`.

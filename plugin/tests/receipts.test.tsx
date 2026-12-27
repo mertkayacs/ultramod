@@ -244,18 +244,51 @@ test('a call whose exit can hide a failed test is no passing evidence', async ($
 
 test('a plain && chain still vouches for its tests', async ($, on) => {
   world(on)
-  for (const command of [
-    'cd app && npm test',
-    'npm run build && npm test 2>&1',
-    'npm test',
-    'bash -c "npm run build && npm test"',
-    'bash -lc "npm test"',
-  ]) {
+  for (const command of ['cd app && npm test', 'npm test', 'bash -lc "npm test"']) {
     await start($, 'chain')
     await $.tool.call(edit('/work/a.ts'))
     await $.tool.call(bash(command))
     expect((await finish($, 'chain', 'All tests pass.')).text, command).toBe('receipt · 1 file · 1 cmd · tests passed · 1s')
   }
+})
+
+test('a passing chain verifies both claims while counting one command', async ($, on) => {
+  const { stored } = world(on)
+  for (const command of ['npm run build && npm test', 'npm run build && npm test 2>&1', 'bash -c "npm run build && npm test"']) {
+    await start($, 'both')
+    await $.tool.call(edit('/work/a.ts'))
+    await $.tool.call(bash(command))
+    expect((await finish($, 'both', 'Build passed. All tests pass.')).text, command)
+      .toBe('receipt · 1 file · 1 cmd · tests passed · build passed · 1s')
+    const receipt = stored.at(-1)?.at(-1)
+    expect(receipt?.unverified).toEqual([])
+    expect(receipt?.commands.map(run => [run.command, run.kind, run.kinds, run.passed]))
+      .toEqual([[command, 'test', ['test', 'build'], true]])
+  }
+})
+
+test('a masked or failed chain never verifies either claim', async ($, on) => {
+  const { results, stored } = world(on)
+  for (const join of [';', '||', '|', '&', '&&']) {
+    await start($, 'masked')
+    if (join === '&&') results.push({ isError: true })
+    await $.tool.call(bash(`npm run build ${join} npm test`))
+    await finish($, 'masked', 'Build passed. All tests pass.')
+    const receipt = stored.at(-1)?.at(-1)
+    expect(receipt?.unverified.length, join).toBe(2)
+    expect(receipt?.text, join).not.toContain('build passed')
+    expect(receipt?.text, join).not.toContain('tests passed')
+  }
+})
+
+test('an edit invalidates every kind from a passing chain', async ($, on) => {
+  const { stored } = world(on)
+  await start($, 'edited')
+  await $.tool.call(bash('npm run build && npm test'))
+  await $.tool.call(edit('/work/a.ts'))
+  await $.tool.call(bash('npm test'))
+  await finish($, 'edited', 'Build passed. All tests pass.')
+  expect(stored.at(-1)?.at(-1)?.unverified).toEqual(['says build passes, no passing build run after the last edit'])
 })
 
 test('a failed call keeps its kind however it is joined', async ($, on) => {
@@ -330,4 +363,54 @@ test('/ultra receipts lists history newest first, inspects one entry, and dumps 
   expect(json[1].turnId).toBe('first')
   expect(json[1].files).toEqual(['/work/a.ts'])
   expect(json[1].commands[0].error).toBe('AssertionError: bad value')
+})
+
+test('a clear empties stored receipt history when compact is disabled by override', async ($, on) => {
+  const { stored } = world(on)
+  on('classic.SessionStart', () => ({}))
+  await start($, 'before-clear')
+  await $.tool.call(edit('/work/a.ts'))
+  await finish($, 'before-clear', 'done')
+  expect(stored.at(-1)).toHaveLength(1)
+
+  await $.classic.SessionStart({ source: 'clear' })
+  expect(stored.at(-1)).toEqual([])
+  expect((await $.command.run(receiptCmd('receipts'))).text).toBe('No receipts recorded yet.')
+})
+
+test('a fork keeps stored receipt history when compact is disabled by override', async ($, on) => {
+  const { stored } = world(on)
+  on('classic.SessionStart', () => ({}))
+  await start($, 'before-fork')
+  await $.tool.call(edit('/work/a.ts'))
+  await finish($, 'before-fork', 'done')
+  const countBefore = stored.length
+
+  await $.classic.SessionStart({ source: 'fork' })
+  expect(stored).toHaveLength(countBefore)
+  expect((await $.command.run(receiptCmd('receipts'))).text).toContain('receipt · 1 file')
+})
+
+test('a clear empties stored receipt history even when the active set disables compact and receipts', { options: { set: 'quiet' } }, async ($, on) => {
+  mock.clock(on)
+  mock.store(on, { 'project:/work': { set: 'quiet' } })
+  const existing: UltraReceipt[] = [{
+    turnId: 'stale', at: 0, text: 'receipt · stale', files: ['/work/stale.ts'],
+    commands: [], subagents: 0, durationMs: 0, costUsd: null, unverified: [],
+  }]
+  const held = new Map<string, { value: unknown; version: number }>([['receipts', { value: existing, version: 1 }]])
+  const writes: UltraReceipt[][] = []
+  on('session.root', () => ({ value: '/work' }))
+  on('command.register', () => ({ value: { command: 'ultra' } }))
+  on('classic.SessionStart', () => ({}))
+  on('state.get', { plugin: 'ultramod', key: 'receipts' }, () => ({ value: held.get('receipts') ?? { value: [], version: 0 } }))
+  on('state.set', { plugin: 'ultramod', key: 'receipts' }, ($, e, next) => {
+    writes.push(e.value)
+    held.set('receipts', { value: e.value, version: (held.get('receipts')?.version ?? 0) + 1 })
+    return next(e)
+  })
+
+  await $.classic.SessionStart({ source: 'clear' })
+  expect(writes.at(-1)).toEqual([])
+  expect(held.get('receipts')?.value).toEqual([])
 })

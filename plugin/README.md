@@ -80,7 +80,7 @@ Every program starts through `$.process.run` with an argument list; no shell rea
   - `/ultra undo <n>`, after you confirm: `git rev-parse --git-path ultramod-restore-index-<id>`, `git add -A`, `git ls-files`, `git ls-tree -r --name-only --full-tree <snapshot>`, `git read-tree <snapshot>` and `git checkout-index --all --force`, all on a temporary index of its own, `ultramod-restore-index-<id>`, write the snapshot's files back into the work tree.
   - `git --version`, for `/ultra doctor`.
   - It never pushes, fetches, commits on a branch, or changes your branch, your index or your history.
-- `rm -f <git dir>/ultramod-index` (or `ultramod-restore-index`) on Linux and macOS: remove the temporary index right after use. On Windows the same file is removed by the script this plugin ships, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <plugin>\scripts\remove-index.ps1 -Path <git dir>\ultramod-index`, which removes those two file names and nothing else.
+- `rm -f <git dir>/ultramod-index-<id>` (or `ultramod-restore-index-<id>`) on Linux and macOS: remove the temporary index right after use. On Windows the same file is removed by the script this plugin ships, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <plugin>\scripts\remove-index.ps1 -Path <git dir>\ultramod-index-<id>`, which only removes Ultra Mod temporary index files matching these two name patterns.
 - `uname -s` and `which notify-send` or `which osascript`: find the desktop notifier.
 - The notifier, when a long turn ends, when Claude Code waits for you, or while guard or tests holds a call for your answer:
   - Linux: `notify-send "Claude Code" <message>`
@@ -93,7 +93,7 @@ The three scripts ship in this plugin's `scripts/` folder. They take their text 
 
 - `.claude/pins.md` at the root of the current project, only when you run `/ultra pin <text>`, which appends one line. This is an instructions file: pins adds its lines to the system prompt, for a project file only after you approve its exact text with `/ultra pins approve` in the current session. Editing the file requires approval again. Ultra Mod writes no other instructions file and no build, start-up or settings file.
 - Git refs under `refs/worktree/ultramod/snapshots/` in the repository you work in, when guard saves a snapshot before a risky command it lets through.
-- The temporary index files `ultramod-index` and `ultramod-restore-index` in that repository's git directory, removed right after use.
+- Each snapshot or restore owns one unique temporary index in the repository's git directory: `ultramod-index-<id>` for a snapshot or `ultramod-restore-index-<id>` for a restore. The operation removes its own file when it finishes.
 - The files of a snapshot, written back into your work tree, only when you run `/ultra undo <n>` and confirm.
 - Its own state (the chosen set, this session's allowances, receipt history, the HUD's turn counters) in Claude Code's plugin storage.
 

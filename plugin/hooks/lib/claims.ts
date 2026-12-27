@@ -243,6 +243,15 @@ function classifySimple(simple: string): CommandKind | null {
   return classifyWord(wrappedTool(words))
 }
 
+export function commandKinds(cmd: string): CommandKind[] {
+  const kinds = new Set<CommandKind>()
+  for (const simple of splitCommand(cmd)) {
+    const kind = classifySimple(simple)
+    if (kind !== null) kinds.add(kind)
+  }
+  return [...kinds].sort((a, b) => RANK[b] - RANK[a])
+}
+
 /**
  * The strongest kind a command stands for (test > typecheck > build > lint),
  * or null. Covers npm/pnpm/yarn/bun run scripts, npx, vitest, jest, pytest
@@ -251,12 +260,7 @@ function classifySimple(simple: string): CommandKind | null {
  * tsc, eslint and ruff. --help answers null.
  */
 export function commandKind(cmd: string): CommandKind | null {
-  let best: CommandKind | null = null
-  for (const simple of splitCommand(cmd)) {
-    const k = classifySimple(simple)
-    if (k !== null && (best === null || RANK[k] > RANK[best])) best = k
-  }
-  return best
+  return commandKinds(cmd)[0] ?? null
 }
 
 /**
@@ -357,18 +361,107 @@ const GUARD =
   /\b(if|once|when|unless|until|after|before|should|would|could|might|may|hopes?|expects?|expected|assuming|provided|in\s+case|so\s+that|verify|confirm|to\s+confirm|check\s+that|make\s+sure|be\s+sure|not|no|never|n't|cannot|can't|won't|don't|doesn't|didn't|isn't|aren't)\s+(\w+\s+){0,3}$/i
 
 /**
+ * Replace Markdown fenced code blocks (``` / ~~~) and inline code spans with
+ * a neutral placeholder word so verification phrases inside code examples do
+ * not register as claims and surrounding words do not join into false claims.
+ */
+function stripMarkdownCode(answer: string): string {
+  // First strip fenced code blocks line by line. Fences may follow spaces,
+  // blockquote markers (>), or a list marker (-, *, +, 1.), and closing
+  // fences may have any indentation.
+  const lines = answer.split('\n')
+  const nonFence: string[] = []
+  let fenceChar = ''
+  let fenceLen = 0
+  for (const line of lines) {
+    const trimmed = line.replace(/\r$/, '')
+    if (!fenceChar) {
+      const open = trimmed.match(
+        /^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}|~{3,})(.*)$/
+      )
+      const marker = open?.[1]
+      const info = open?.[2] ?? ''
+      // CommonMark: backtick info strings cannot contain backticks.
+      if (marker && !(marker.startsWith('`') && info.includes('`'))) {
+        fenceChar = marker.charAt(0)
+        fenceLen = marker.length
+        nonFence.push(' code ')
+        continue
+      }
+      nonFence.push(line)
+    } else {
+      const closeRe = new RegExp(`^[ \\t>]*${fenceChar}{${fenceLen},}[ \\t]*$`)
+      if (closeRe.test(trimmed)) {
+        fenceChar = ''
+        fenceLen = 0
+      }
+      nonFence.push('')
+    }
+  }
+
+  // Then strip inline code spans (`...`, ``...``, etc.) while leaving
+  // unmatched backticks intact as prose. A code span cannot cross an empty line.
+  const text = nonFence.join('\n')
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    if (text.charAt(i) !== '`') {
+      out += text.charAt(i)
+      i++
+      continue
+    }
+    let ticks = 0
+    while (i + ticks < text.length && text.charAt(i + ticks) === '`') ticks++
+    let j = i + ticks
+    let closed = false
+    while (j < text.length) {
+      const ch = text.charAt(j)
+      if (ch === '\n') {
+        let k = j + 1
+        while (k < text.length && (text.charAt(k) === ' ' || text.charAt(k) === '\t' || text.charAt(k) === '\r')) {
+          k++
+        }
+        if (k < text.length && text.charAt(k) === '\n') break
+        j++
+        continue
+      }
+      if (ch === '`') {
+        let run = 0
+        while (j + run < text.length && text.charAt(j + run) === '`') run++
+        if (run === ticks) {
+          i = j + run
+          out += ' code '
+          closed = true
+          break
+        }
+        j += run
+      } else {
+        j++
+      }
+    }
+    if (!closed) {
+      out += text.slice(i, i + ticks)
+      i += ticks
+    }
+  }
+  return out
+}
+
+/**
  * Which passing claims an answer makes in precise English: tests, build,
  * typecheck, lint. Negations and conditions ("tests do not pass", "if the
  * tests pass", "once tests pass", "make sure the tests pass", "should pass")
- * never count.
+ * never count. Matches inside Markdown inline code spans and fenced code
+ * blocks are ignored.
  */
 export function claimsIn(answer: string): Claims {
+  const prose = stripMarkdownCode(answer)
   const result: Claims = { tests: false, build: false, typecheck: false, lint: false }
   for (const p of CLAIM_PATTERNS) {
     p.re.lastIndex = 0
     let m: RegExpExecArray | null
-    while ((m = p.re.exec(answer)) !== null) {
-      const prefix = answer.slice(Math.max(0, m.index - 45), m.index)
+    while ((m = p.re.exec(prose)) !== null) {
+      const prefix = prose.slice(Math.max(0, m.index - 45), m.index)
       if (GUARD.test(prefix)) continue
       result[p.kind] = true
     }

@@ -8,6 +8,7 @@ import type { SetsEngine } from './sets'
 import { bandRows } from '../mods/hud'
 import type { HudMod } from '../mods/hud'
 import { createMods } from '../mods/index'
+import { clearReceiptHistory } from '../mods/receipts'
 
 // What the hooks in register.tsx call. Each function takes the facade, runs
 // the enabled mods in order and hands back a plain value; none of them sees
@@ -89,6 +90,13 @@ export async function sessionRestart(api: UltraApi, runtime: Runtime, e: Frozen<
     await register(api)
   }
   await ready(api, runtime)
+  if (e.source === 'clear') {
+    try {
+      await clearReceiptHistory(api)
+    } catch {
+      // Keep the remaining restart handlers running.
+    }
+  }
   await each(api, runtime, 'sessionRestart', e)
 }
 
