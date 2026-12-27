@@ -232,6 +232,14 @@ export const secrets: UltraMod = {
   commands: {
     allow: async (api, args) => {
       const path = unquote(args.trim())
+      if (path === '') {
+        const paths = await allowedPaths(api)
+        return {
+          text: paths.length
+            ? `Secrets allowed this session: ${paths.join(', ')}`
+            : 'No secret paths are allowed this session. Use /ultra allow <path>.',
+        }
+      }
       if (!looksLikePath(path)) return null
       await update(api, allow, current => addAllowedPath(current, path))
       return { text: `Secrets: ${path} is allowed for this session.` }

@@ -4,6 +4,8 @@ import type { UltraApi } from '../hooks/core/api'
 import { createDriver } from './drive'
 import type { Beneath, DriveEvent } from './drive'
 import { resolveSet } from '../hooks/core/sets'
+import type { SetsEngine } from '../hooks/core/sets'
+import { runCommand } from '../hooks/core/commands'
 import { secrets } from '../hooks/mods/secrets'
 
 const enabled = { enabled: async () => true }
@@ -84,6 +86,28 @@ const edit = (file_path: string) => ({ tool: 'Edit', file_path, old_string: 'a',
 const write = (file_path: string) => ({ tool: 'Write', file_path, content: 'x' }) as unknown as Args<'tool.call'>
 const bash = (command: string) => ({ tool: 'Bash', command }) as unknown as Args<'tool.call'>
 const grep = (path: string) => ({ tool: 'Grep', pattern: 'token', path }) as unknown as Args<'tool.call'>
+
+describe('secrets lists allowed paths when the guard mod is off', () => {
+  const runAllow = (w: World, args = '') => {
+    const sets = { enabled: async () => true } as unknown as SetsEngine
+    return runCommand(w.$, args ? `allow ${args}` : 'allow', sets, [secrets], async () => undefined)
+  }
+
+  test('/ultra allow without arguments lists allowed paths', async () => {
+    const w = world({ allow: { risks: [], paths: ['.env.production', 'server.pem'] } })
+    expect((await runAllow(w)).text).toBe('Secrets allowed this session: .env.production, server.pem')
+  })
+
+  test('/ultra allow without arguments says when none are allowed', async () => {
+    expect((await runAllow(world())).text).toBe('No secret paths are allowed this session. Use /ultra allow <path>.')
+  })
+
+  test('/ultra allow .env.production still adds the path', async () => {
+    const w = world()
+    expect((await runAllow(w, '.env.production')).text).toBe('Secrets: .env.production is allowed for this session.')
+    expect((await runAllow(w)).text).toBe('Secrets allowed this session: .env.production')
+  })
+})
 
 describe('secrets denies reads of secret paths', () => {
   test('Read of .env denies with guidance', async () => {
