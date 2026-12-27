@@ -446,11 +446,24 @@ describe('round 2: words (brace expansion, substitutions, ANSI-C)', () => {
   })
 
   test('brace expansion cannot run away', () => {
-    const t = Date.now()
     expect(tokens('echo ' + '{a,b}'.repeat(40)).length).toBeGreaterThan(0)
-    expect(tokens('{' .repeat(100000)).length).toBe(1)
+    expect(tokens('{'.repeat(100000)).length).toBe(1)
     expect(tokens('{a,'.repeat(5000) + '}'.repeat(5000)).length).toBeGreaterThan(0)
-    expect(Date.now() - t).toBeLessThan(3000)
+    const bestMs = (n: number) => {
+      const a = '{'.repeat(n)
+      const b = '{a,'.repeat(Math.floor(n / 20)) + '}'.repeat(Math.floor(n / 20))
+      let best = Infinity
+      for (let i = 0; i < 2; i++) {
+        const t = Date.now()
+        tokens(a)
+        tokens(b)
+        best = Math.min(best, Date.now() - t)
+      }
+      return best
+    }
+    const smallMs = bestMs(25_000)
+    const largeMs = bestMs(100_000)
+    expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
   })
 
   test('a substitution is one word', () => {
@@ -485,41 +498,51 @@ describe('round 2: words (brace expansion, substitutions, ANSI-C)', () => {
 })
 
 describe('round 2: linear time', () => {
-  // Generous limits: the quadratic spellings these replace took tens of seconds.
-  const timed = (name: string, cmd: string, limit = 5000) => {
+  // Compare 1/4 size vs full size: linear work grows ~4x, quadratic ~16x.
+  const timed = (name: string, make: (n: number) => string, maxN: number) => {
     test(name, () => {
-      const t = Date.now()
-      splitCommand(cmd)
-      tokens(cmd)
-      expect(Date.now() - t).toBeLessThan(limit)
+      const bestMs = (n: number) => {
+        const cmd = make(n)
+        let best = Infinity
+        for (let i = 0; i < 2; i++) {
+          const t = Date.now()
+          splitCommand(cmd)
+          tokens(cmd)
+          best = Math.min(best, Date.now() - t)
+        }
+        return best
+      }
+      const smallMs = bestMs(Math.floor(maxN / 4))
+      const largeMs = bestMs(maxN)
+      expect(largeMs).toBeLessThan(Math.max(smallMs * 8, 1000))
     })
   }
-  timed('50000 unterminated $(', '$('.repeat(50000))
-  timed('50000 unterminated "$(', 'echo "$('.repeat(50000))
-  timed('100000 backticks', '`'.repeat(100000))
-  timed('100000 unterminated ${', '${'.repeat(100000))
-  timed('100000 nested $( closed', '$('.repeat(100000) + ')'.repeat(100000))
-  timed('comments with parens inside $(', 'echo $(echo a # (\n)\n'.repeat(5000) + 'echo "$(rm -rf src)"')
-  timed('20000 heredoc declarations without terminators', 'cat <<A\n'.repeat(20000))
-  timed('20000 heredoc marks on one line', 'cat ' + '<<A '.repeat(20000))
-  timed('100000 braces', '{'.repeat(100000))
-  timed('50000 brace words', 'echo ' + '{a,b} '.repeat(50000))
-  timed('100000 open parens', '('.repeat(100000))
-  timed('100000 close parens', ')'.repeat(100000))
-  timed('100000 pipes', 'a | '.repeat(100000) + 'sh')
-  timed('5000 nested pipe groups', 'curl x | (sh | '.repeat(5000) + 'cat' + ')'.repeat(5000))
-  timed('20000 echo into sh', "echo 'rm -rf a' | sh\n".repeat(20000))
-  timed('20000 eval substitutions', 'eval "$(echo a)"\n'.repeat(20000))
-  timed('20000 case words', '$(case x in '.repeat(20000))
-  timed('30000 comments inside $(', '$(echo # \n'.repeat(30000))
-  timed('50000 process substitutions', '<('.repeat(50000))
-  timed('100000 ANSI-C openers', "$'".repeat(100000))
-  timed('a million spaces', 'rm' + ' '.repeat(1000000) + '-rf x')
-  timed('100000 backslash pairs in backticks', 'echo `' + '\\\\'.repeat(100000) + '`')
-  timed('heredoc body with 50000 unterminated $(', 'cat <<EOF\n' + '$('.repeat(50000) + '\nEOF')
-  timed('50000 ANSI-C escapes', "echo $'" + '\\x41\\n\\101'.repeat(50000) + "'")
-  timed('a huge brace sequence', 'echo {1..999999999} {a..z}{1..9999}')
-  timed('500 KB echoed into sh', "echo '" + 'a '.repeat(250000) + "' | sh")
-  timed('50000 arithmetic commands', '(( 1 << 2 ))\n'.repeat(50000))
-  timed('50000 unterminated (( ', '(('.repeat(50000))
+  timed('50000 unterminated $(', n => '$('.repeat(n), 50000)
+  timed('50000 unterminated "$(', n => 'echo "$('.repeat(n), 50000)
+  timed('100000 backticks', n => '`'.repeat(n), 100000)
+  timed('100000 unterminated ${', n => '${'.repeat(n), 100000)
+  timed('100000 nested $( closed', n => '$('.repeat(n) + ')'.repeat(n), 100000)
+  timed('comments with parens inside $(', n => 'echo $(echo a # (\n)\n'.repeat(n) + 'echo "$(rm -rf src)"', 5000)
+  timed('20000 heredoc declarations without terminators', n => 'cat <<A\n'.repeat(n), 20000)
+  timed('20000 heredoc marks on one line', n => 'cat ' + '<<A '.repeat(n), 20000)
+  timed('100000 braces', n => '{'.repeat(n), 100000)
+  timed('50000 brace words', n => 'echo ' + '{a,b} '.repeat(n), 50000)
+  timed('100000 open parens', n => '('.repeat(n), 100000)
+  timed('100000 close parens', n => ')'.repeat(n), 100000)
+  timed('100000 pipes', n => 'a | '.repeat(n) + 'sh', 100000)
+  timed('5000 nested pipe groups', n => 'curl x | (sh | '.repeat(n) + 'cat' + ')'.repeat(n), 5000)
+  timed('20000 echo into sh', n => "echo 'rm -rf a' | sh\n".repeat(n), 20000)
+  timed('20000 eval substitutions', n => 'eval "$(echo a)"\n'.repeat(n), 20000)
+  timed('20000 case words', n => '$(case x in '.repeat(n), 20000)
+  timed('30000 comments inside $(', n => '$(echo # \n'.repeat(n), 30000)
+  timed('50000 process substitutions', n => '<('.repeat(n), 50000)
+  timed('100000 ANSI-C openers', n => "$'".repeat(n), 100000)
+  timed('a million spaces', n => 'rm' + ' '.repeat(n) + '-rf x', 1000000)
+  timed('100000 backslash pairs in backticks', n => 'echo `' + '\\\\'.repeat(n) + '`', 100000)
+  timed('heredoc body with 50000 unterminated $(', n => 'cat <<EOF\n' + '$('.repeat(n) + '\nEOF', 50000)
+  timed('50000 ANSI-C escapes', n => "echo $'" + '\\x41\\n\\101'.repeat(n) + "'", 50000)
+  timed('a huge brace sequence', n => `echo {1..${n * 1000}} {a..z}{1..9999}`, 999999)
+  timed('500 KB echoed into sh', n => "echo '" + 'a '.repeat(n) + "' | sh", 250000)
+  timed('50000 arithmetic commands', n => '(( 1 << 2 ))\n'.repeat(n), 50000)
+  timed('50000 unterminated (( ', n => '(('.repeat(n), 50000)
 })
