@@ -355,3 +355,53 @@ test('/ultra receipts lists history newest first, inspects one entry, and dumps 
   expect(json[1].files).toEqual(['/work/a.ts'])
   expect(json[1].commands[0].error).toBe('AssertionError: bad value')
 })
+
+test('a clear empties stored receipt history when compact is disabled by override', async ($, on) => {
+  const { stored } = world(on)
+  on('classic.SessionStart', () => ({}))
+  await start($, 'before-clear')
+  await $.tool.call(edit('/work/a.ts'))
+  await finish($, 'before-clear', 'done')
+  expect(stored.at(-1)).toHaveLength(1)
+
+  await $.classic.SessionStart({ source: 'clear' })
+  expect(stored.at(-1)).toEqual([])
+  expect((await $.command.run(receiptCmd('receipts'))).text).toBe('No receipts recorded yet.')
+})
+
+test('a fork keeps stored receipt history when compact is disabled by override', async ($, on) => {
+  const { stored } = world(on)
+  on('classic.SessionStart', () => ({}))
+  await start($, 'before-fork')
+  await $.tool.call(edit('/work/a.ts'))
+  await finish($, 'before-fork', 'done')
+  const countBefore = stored.length
+
+  await $.classic.SessionStart({ source: 'fork' })
+  expect(stored).toHaveLength(countBefore)
+  expect((await $.command.run(receiptCmd('receipts'))).text).toContain('receipt · 1 file')
+})
+
+test('a clear empties stored receipt history even when the active set disables compact and receipts', { options: { set: 'quiet' } }, async ($, on) => {
+  mock.clock(on)
+  mock.store(on, { 'project:/work': { set: 'quiet' } })
+  const existing: UltraReceipt[] = [{
+    turnId: 'stale', at: 0, text: 'receipt · stale', files: ['/work/stale.ts'],
+    commands: [], subagents: 0, durationMs: 0, costUsd: null, unverified: [],
+  }]
+  const held = new Map<string, { value: unknown; version: number }>([['receipts', { value: existing, version: 1 }]])
+  const writes: UltraReceipt[][] = []
+  on('session.root', () => ({ value: '/work' }))
+  on('command.register', () => ({ value: { command: 'ultra' } }))
+  on('classic.SessionStart', () => ({}))
+  on('state.get', { plugin: 'ultramod', key: 'receipts' }, () => ({ value: held.get('receipts') ?? { value: [], version: 0 } }))
+  on('state.set', { plugin: 'ultramod', key: 'receipts' }, ($, e, next) => {
+    writes.push(e.value)
+    held.set('receipts', { value: e.value, version: (held.get('receipts')?.version ?? 0) + 1 })
+    return next(e)
+  })
+
+  await $.classic.SessionStart({ source: 'clear' })
+  expect(writes.at(-1)).toEqual([])
+  expect(held.get('receipts')?.value).toEqual([])
+})

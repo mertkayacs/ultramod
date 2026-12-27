@@ -22,6 +22,13 @@ type CollectedTurn = {
 let current: CollectedTurn | null = null
 const labels: Record<UltraCommandKind, string> = { test: 'tests', build: 'build', typecheck: 'type check', lint: 'lint' }
 
+// Empties the in-progress collector and stored receipt history, used on /clear
+// regardless of whether receipts or compact is enabled.
+export async function clearReceiptHistory(api: UltraApi): Promise<void> {
+  current = null
+  await update(api, receiptHistory, () => [])
+}
+
 function checks(run: UltraCommandRun, kind: UltraCommandKind): boolean {
   return run.kinds?.includes(kind) ?? run.kind === kind
 }
