@@ -223,7 +223,16 @@ test('a failed run of the claimed kind is still a run, but never passes', async 
 // is the last command's, so a zero exit after them says nothing about the tests.
 test('a call whose exit can hide a failed test is no passing evidence', async ($, on) => {
   const { stored } = world(on)
-  for (const command of ['npm test || true', 'npm test; echo done', 'npm test 2>&1 | tail -20', 'npm test && echo ok || echo bad', 'npm test & wait']) {
+  for (const command of [
+    'npm test || true',
+    'npm test; echo done',
+    'npm test 2>&1 | tail -20',
+    'npm test && echo ok || echo bad',
+    'npm test & wait',
+    'bash -c "npm test || true"',
+    'bash -c "npm test; echo done"',
+    "sh -c 'npm test | tee log'",
+  ]) {
     await start($, 'g11')
     await $.tool.call(edit('/work/a.ts'))
     await $.tool.call(bash(command))
@@ -235,7 +244,7 @@ test('a call whose exit can hide a failed test is no passing evidence', async ($
 
 test('a plain && chain still vouches for its tests', async ($, on) => {
   world(on)
-  for (const command of ['cd app && npm test', 'npm test']) {
+  for (const command of ['cd app && npm test', 'npm test', 'bash -lc "npm test"']) {
     await start($, 'chain')
     await $.tool.call(edit('/work/a.ts'))
     await $.tool.call(bash(command))
@@ -245,7 +254,7 @@ test('a plain && chain still vouches for its tests', async ($, on) => {
 
 test('a passing chain verifies both claims while counting one command', async ($, on) => {
   const { stored } = world(on)
-  for (const command of ['npm run build && npm test', 'npm run build && npm test 2>&1']) {
+  for (const command of ['npm run build && npm test', 'npm run build && npm test 2>&1', 'bash -c "npm run build && npm test"']) {
     await start($, 'both')
     await $.tool.call(edit('/work/a.ts'))
     await $.tool.call(bash(command))
