@@ -73,7 +73,17 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
     ]
     for (const mod of mods) {
       const settings = await settingsFor(api, mod.id)
-      lines.push(`${mod.id}: ${settings.enabled ? 'on' : 'off'} (${settings.mode})`)
+      const details: string[] = []
+      if (mod.id === 'notify') {
+        if (settings.notifyAfterSeconds !== undefined) details.push(`${settings.notifyAfterSeconds}s`)
+        details.push(settings.sound !== false ? 'sound on' : 'sound off')
+      } else if (mod.id === 'compact') {
+        if (settings.warnAt !== undefined) details.push(`warnAt ${settings.warnAt}%`)
+        if (settings.offerAt !== undefined) details.push(`offerAt ${settings.offerAt}%`)
+        if (settings.autoAt !== undefined) details.push(`autoAt ${settings.autoAt}%`)
+      }
+      const suffix = details.length ? ` · ${details.join(' · ')}` : ''
+      lines.push(`${mod.id}: ${settings.enabled ? 'on' : 'off'} (${settings.mode})${suffix}`)
     }
     return { text: lines.join('\n') }
   }
