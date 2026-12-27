@@ -179,9 +179,10 @@ export const guard: UltraMod = {
     },
     undo: async (api, args) => {
       const snapshots = await listSnapshots(api)
+      // With nothing saved there is nothing to restore, with or without a number.
+      if (!snapshots.length) return { text: 'No snapshots yet. One is saved before each risky command that can be undone.' }
       const value = args.trim()
       if (!value) {
-        if (!snapshots.length) return { text: 'No snapshots yet. One is saved before each risky command that can be undone.' }
         const now = await api.clock.now()
         const lines = snapshots.slice(0, KEEP_SNAPSHOTS).map((snap, i) => `${i + 1}  ${fmtCountdown(now - snap.at)} ago  ${snap.command}`)
         return { text: ['Snapshots, newest first:', ...lines].join('\n') }
