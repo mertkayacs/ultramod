@@ -273,6 +273,16 @@ test('/ultra undo ages read in minutes and seconds', async ($, on) => {
   expect(answer.text).toBe('Snapshots, newest first:\n1  30s ago  git clean -f\n2  1m ago  git reset --hard')
 })
 
+test('/ultra undo with and without a number says so when there are no snapshots', async ($, on) => {
+  const { state } = world(on)
+  const nothing = 'No snapshots yet. One is saved before each risky command that can be undone.'
+  expect((await $.command.run(command('undo'))).text).toBe(nothing)
+  expect((await $.command.run(command('undo 1'))).text).toBe(nothing)
+  // Only the listing ran: no confirmation was asked and nothing was restored.
+  expect(state.asks).toEqual([])
+  expect(argvOnly(state.runs).map(argv => argv[1])).toEqual(['for-each-ref', 'for-each-ref'])
+})
+
 test('/ultra undo <n> restores after a confirm and keeps newer files', async ($, on) => {
   const { state } = world(on)
   state.snapshotList = 'sha9\t60\tultramod snapshot: git checkout -- .\n'
