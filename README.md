@@ -100,7 +100,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 **See**
 
 - **hud**: a row above the prompt with the context bar, the 5-hour and 7-day limits with reset times, the turn timer, session cost, model and set. Full, compact or off.
-- **receipts**: a line under each answer with the files changed, commands run, tests and builds with pass or fail, time and cost, plus a check on claims that the tests pass. A test piped into another command or followed by `;` or `||` does not count as a pass, because the exit code can hide a failure. The `/ultra` pane shows the last five receipts; 20 are kept for the compaction summary.
+- **receipts**: records files changed, commands run, tests and builds with pass or fail, time and cost, plus a check on claims that the tests pass. By default (`tools` mode) it shows the receipt line after a turn that used a tool (`always` shows every main-loop turn, `issues` only failures or unverified claims, and `off` hides it). A test piped into another command or followed by `;` or `||` does not count as a pass, because the exit code can hide a failure. The `/ultra` pane shows the last five receipts. The last 20 are kept for the compaction summary and `/ultra receipts`.
 - **notify**: a desktop notification when a turn longer than 30 seconds ends or Claude is waiting for you, at most one every 10 seconds, with an optional soft chime.
 
 **Protect**
