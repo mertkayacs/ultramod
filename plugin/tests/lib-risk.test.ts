@@ -1,5 +1,8 @@
 import { test, expect, describe } from 'claude-code/testing'
 import { classifyCommand, runsElsewhere } from '../hooks/lib/risk'
+import { bashReadsSecret } from '../hooks/lib/secrets'
+import { bashDeletesTests } from '../hooks/lib/testguard'
+import { commandKind } from '../hooks/lib/claims'
 
 interface Case {
   cmd: string
@@ -818,5 +821,41 @@ describe('aitmpl review round 3 (1.0.8)', () => {
     expect(classifyCommand('git clean -- -f')).toBeNull()
     expect(classifyCommand('git clean -fn -- x')).toBeNull()
     expect(classifyCommand('git clean -fx -- build')).toMatchObject({ id: 'git-clean', snapshot: false })
+  })
+})
+
+describe('joined shell options containing o or O (#127)', () => {
+  test('reads the -c command string behind joined option words', () => {
+    for (const cmd of [
+      'bash -euo pipefail -c "rm -rf ~"',
+      'bash -eo pipefail -c "rm -rf ~"',
+      'bash -euo pipefail -lc "rm -rf ~"',
+      'bash -oc pipefail "rm -rf ~"',
+      'bash -ceuo pipefail "rm -rf ~"',
+      'bash +eo pipefail -c "rm -rf ~"',
+      'bash +eo pipefail -lc "rm -rf ~"',
+      'bash -eO extglob -c "rm -rf ~"',
+      'sudo bash -euo pipefail -c "rm -rf ~"',
+      'sudo bash -oc pipefail "rm -rf ~"',
+      'sudo bash -ceuo pipefail "rm -rf ~"',
+      'sudo bash +eo pipefail -c "rm -rf ~"',
+      'sudo bash -eO extglob -c "rm -rf ~"',
+      'bash -o pipefail -c "rm -rf ~"',
+      'bash -lc "rm -rf ~"',
+      'bash -login -c "rm -rf ~"',
+      'bash -noprofile -norc -c "rm -rf ~"',
+      'zsh -opipefail -c "rm -rf ~"',
+      'zsh -eopipefail -c "rm -rf ~"',
+      'bash -c - "rm -rf ~"',
+    ]) {
+      expect(classifyCommand(cmd)?.id, cmd).toBe('rm-recursive')
+    }
+    expect(classifyCommand('bash script.sh')).toBeNull()
+  })
+
+  test('secrets, testguard and receipts see the script behind -euo pipefail -c', () => {
+    expect(bashReadsSecret('bash -euo pipefail -c "cat .env"')).toBe('.env')
+    expect(bashDeletesTests('bash -euo pipefail -c "rm test/a.test.ts"')).toContain('test/a.test.ts')
+    expect(commandKind('bash -euo pipefail -c "npm test"')).toBe('test')
   })
 })

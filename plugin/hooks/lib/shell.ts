@@ -715,28 +715,38 @@ export function shellInvocation(simple: string): ShellRun | null {
   if (head === 'source' || head === '.') return words.length > 1 ? script(words[1] ?? '') : null
   if (!SHELLS.includes(head)) return null
   let stdin = false
+  let dashC = false
   for (let i = 1; i < words.length; i++) {
     const w = words[i] ?? ''
-    if (w === '--') {
-      const path = words[i + 1]
-      return path === undefined || stdin ? { kind: 'stdin' } : script(path)
-    }
-    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(w)) {
-      // sh -c -- 'cmd': the -- ends the options before the command string
-      const body = words[i + 1] === '--' ? words[i + 2] : words[i + 1]
-      return body === undefined ? null : { kind: 'body', body }
+    if (w === '--' || (w === '-' && dashC)) {
+      const next = words[i + 1]
+      if (dashC) return next === undefined ? null : { kind: 'body', body: next }
+      return next === undefined || stdin ? { kind: 'stdin' } : script(next)
     }
     // these take an option name or a file
-    if (w === '-o' || w === '+o' || w === '-O' || w === '+O' || w === '--rcfile' || w === '--init-file') {
+    if (/^--?(rcfile|init-file)$/.test(w)) {
       i++
       continue
     }
     if (w === '-') return { kind: 'stdin' }
-    if (/^-[a-zA-Z]*s/.test(w)) stdin = true
+    // bash also takes its long options with a single dash
+    if (/^-(login|noediting|noprofile|norc|posix|restricted|verbose)$/.test(w)) continue
+    if (/^[-+][a-zA-Z]+$/.test(w)) {
+      const minus = w.startsWith('-')
+      // zsh reads the rest of the word after o as the option name: -opipefail
+      const flags = head === 'zsh' ? w.replace(/o.+$/, 'o') : w
+      // each o or O consumes one following argument, in zsh only an o at the end
+      const argCount = head === 'zsh' ? Number(w.endsWith('o') && flags === w) : (w.match(/[oO]/g) ?? []).length
+      if (minus && flags.includes('c')) dashC = true
+      if (minus && flags.includes('s')) stdin = true
+      i += argCount
+      continue
+    }
     if (w.startsWith('-') || w.startsWith('+')) continue
+    if (dashC) return { kind: 'body', body: w }
     return stdin ? { kind: 'stdin' } : script(w)
   }
-  return { kind: 'stdin' }
+  return dashC ? null : { kind: 'stdin' }
 }
 
 // A script path that names standard input reads the heredoc or pipe:
