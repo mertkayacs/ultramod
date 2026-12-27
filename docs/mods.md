@@ -92,7 +92,8 @@ Options: `Run it` / `Allow for session` / `Refuse`. In `claude -p`, on dismiss, 
 | sql-drop | `drop database\|schema\|table` | drops a database object | no |
 | sql-truncate | `truncate table` | empties a table | no |
 | sql-delete-all | `delete from` without `where` | deletes every row of a table | no |
-| docker-prune | `docker system prune` / `docker volume rm\|prune` | prunes docker objects | no |
+| docker-prune | `docker system\|image\|container\|builder\|network prune` | prunes docker objects | no |
+| docker-volume-rm | `docker volume rm\|prune` | deletes docker volumes | no |
 | kubectl-delete | `kubectl delete` | deletes a cluster object | no |
 | terraform-destroy | `terraform destroy` / `tofu destroy` | destroys infrastructure | no |
 | chmod-777-recursive | `chmod -R 777` / symbolic world-writable recursive | opens everything to all users | no |
