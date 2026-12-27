@@ -276,6 +276,34 @@ describe('claimsIn', () => {
     )
     expect(negated.tests || negated.build || negated.typecheck || negated.lint).toBe(false)
   })
+
+  test('code replacement does not join surrounding words into false claims', () => {
+    const cases = [
+      'The build `never` succeeds.',
+      "The tests `don't` pass.",
+      'The build\n```\nnever\n```\nsucceeds.',
+    ]
+    for (const answer of cases) {
+      const c = claimsIn(answer)
+      expect(c.tests || c.build || c.typecheck || c.lint, answer).toBe(false)
+    }
+  })
+
+  test('fenced blocks in list items and blockquotes close cleanly', () => {
+    const afterList = claimsIn('- ```\n  npm test\n  ```\n\nThe build succeeds.')
+    expect(afterList.build).toBe(true)
+    expect(afterList.tests).toBe(false)
+
+    const afterQuote = claimsIn('> ```\n> tests pass\n> ```\n\nLint is clean.')
+    expect(afterQuote.lint).toBe(true)
+    expect(afterQuote.tests).toBe(false)
+  })
+
+  test('unmatched backticks across an empty line do not swallow middle paragraphs', () => {
+    const answer = 'First paragraph with a stray ` backtick.\n\nAll tests pass.\n\nThird paragraph with another ` backtick.'
+    const c = claimsIn(answer)
+    expect(c.tests).toBe(true)
+  })
 })
 
 describe('exitProvesAll', () => {

@@ -336,10 +336,13 @@ const GUARD =
 
 /**
  * Replace Markdown fenced code blocks (``` / ~~~) and inline code spans with
- * spaces so verification phrases inside code examples do not register as claims.
+ * a neutral placeholder word so verification phrases inside code examples do
+ * not register as claims and surrounding words do not join into false claims.
  */
 function stripMarkdownCode(answer: string): string {
-  // First strip fenced code blocks line by line.
+  // First strip fenced code blocks line by line. Fences may follow spaces,
+  // blockquote markers (>), or a list marker (-, *, +, 1.), and closing
+  // fences may have any indentation.
   const lines = answer.split('\n')
   const nonFence: string[] = []
   let fenceChar = ''
@@ -347,17 +350,21 @@ function stripMarkdownCode(answer: string): string {
   for (const line of lines) {
     const trimmed = line.replace(/\r$/, '')
     if (!fenceChar) {
-      const open = trimmed.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+      const open = trimmed.match(
+        /^(?:[ \t]*>[ \t]*)*(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+)?[ \t]*(`{3,}|~{3,})(.*)$/
+      )
+      const marker = open?.[1]
+      const info = open?.[2] ?? ''
       // CommonMark: backtick info strings cannot contain backticks.
-      if (open && !(open[1].startsWith('`') && open[2].includes('`'))) {
-        fenceChar = open[1][0]
-        fenceLen = open[1].length
-        nonFence.push('')
+      if (marker && !(marker.startsWith('`') && info.includes('`'))) {
+        fenceChar = marker.charAt(0)
+        fenceLen = marker.length
+        nonFence.push(' code ')
         continue
       }
       nonFence.push(line)
     } else {
-      const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}[ \\t]*$`)
+      const closeRe = new RegExp(`^(?:[ \\t]*>[ \\t]*)*[ \\t]*${fenceChar}{${fenceLen},}[ \\t]*$`)
       if (closeRe.test(trimmed)) {
         fenceChar = ''
         fenceLen = 0
@@ -367,7 +374,7 @@ function stripMarkdownCode(answer: string): string {
   }
 
   // Then strip inline code spans (`...`, ``...``, etc.) while leaving
-  // unmatched backticks intact as prose.
+  // unmatched backticks intact as prose. A code span cannot cross an empty line.
   const text = nonFence.join('\n')
   let out = ''
   let i = 0
@@ -382,12 +389,22 @@ function stripMarkdownCode(answer: string): string {
     let j = i + ticks
     let closed = false
     while (j < text.length) {
-      if (text.charAt(j) === '`') {
+      const ch = text.charAt(j)
+      if (ch === '\n') {
+        let k = j + 1
+        while (k < text.length && (text.charAt(k) === ' ' || text.charAt(k) === '\t' || text.charAt(k) === '\r')) {
+          k++
+        }
+        if (k < text.length && text.charAt(k) === '\n') break
+        j++
+        continue
+      }
+      if (ch === '`') {
         let run = 0
         while (j + run < text.length && text.charAt(j + run) === '`') run++
         if (run === ticks) {
           i = j + run
-          out += ' '
+          out += ' code '
           closed = true
           break
         }
