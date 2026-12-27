@@ -2,7 +2,7 @@ import type { UltraApi } from './api'
 import type { UltraMod } from './mod'
 import type { SetsEngine } from './sets'
 import { detectNotifier } from './notifier'
-import { isSetName, setLabel, setNames, settingsFor } from './sets'
+import { isSetName, modIds, setLabel, setNames, setNotes, sets as setPresets, settingsFor } from './sets'
 
 async function gitState(api: UltraApi): Promise<'available' | 'unavailable'> {
   try {
@@ -25,7 +25,16 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
     await sync()
     return { text: `Set: ${setLabel(set)}.` }
   }
-  if (command === 'sets') return { text: setNames.join('\n') }
+  if (command === 'sets') {
+    if (!value) {
+      return { text: setNames.map(name => `${name}: ${setNotes[name]}`).join('\n') }
+    }
+    if (!isSetName(value)) return { text: `Choose a set: ${setNames.join(', ')}.` }
+    const preset = setPresets[value]
+    return {
+      text: modIds.map(id => `${id}: ${preset[id].enabled ? 'on' : 'off'} (${preset[id].mode})`).join('\n'),
+    }
+  }
   if (command === 'reset') {
     const set = await sets.reset(api)
     await sync()
@@ -36,6 +45,7 @@ export async function runCommand(api: UltraApi, args: string, sets: SetsEngine, 
       '/ultra [set <name> | sets | reset | doctor | help]',
       '  set <name>      switch the active set for this project',
       '  sets            list the available sets',
+      '  sets <name>     list a set\'s mods without switching',
       '  reset           drop project overrides for the active set',
       '  doctor          show version, notifier, git, and mod status',
       '  help            show this command list',

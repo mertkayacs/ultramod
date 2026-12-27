@@ -120,6 +120,7 @@ A Claude Code setup tends to collect a status line script for usage limits, a ho
 
 - `/ultra`: the control pane, to switch sets, flip any mod and see the snapshots and the last receipts.
 - `/ultra set <name>` switches the set for this project folder, and `/ultra reset` drops your changes to it.
+- `/ultra sets [name]` describes every set, or lists a set's mods without switching to it.
 - `/ultra undo [n]` lists the snapshots or restores one.
 - `/ultra allow <risk or path>` allows one guarded command type or one secret file for the session.
 - `/ultra pin <text>`, `/ultra pins` and `/ultra pins approve` add a pinned rule, list them and approve the project's pin file.

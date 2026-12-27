@@ -3,8 +3,8 @@ import type { Frozen, RenderInput, RenderNode } from 'claude-code'
 import type { ModId, UltraMod } from './mod'
 import { hudRow } from '../mods/hud'
 import type { SetsEngine } from './sets'
-import { modIds, setLabel, setNames } from './sets'
-import type { UltraModSettings, UltraSetName } from '../../types/index'
+import { modIds, setLabel, setNames, setNotes } from './sets'
+import type { UltraModSettings } from '../../types/index'
 
 // One sentence per mod and mode: what the mod does now, said once, with no
 // separate mode column to repeat it.
@@ -22,15 +22,6 @@ const sentences: Record<ModId, Record<string, string>> = {
 }
 const line = (id: ModId, settings: UltraModSettings) =>
   sentences[id]?.[settings.enabled ? settings.mode : 'off'] ?? null
-
-// One line under the picker: what the active set is for, in one dim sentence.
-const setNotes: Record<UltraSetName, string> = {
-  essentials: 'Everyday work. Asks before risky commands, shows receipts.',
-  strict: 'Production code. A receipt every turn, env dumps blocked.',
-  flow: 'Fewest interruptions. Compact HUD, receipts on issues.',
-  marathon: 'Long unattended runs. Refuses risky commands, auto-compacts.',
-  quiet: 'Safety only, nothing drawn. Guard, secrets and pins only.',
-}
 
 export async function renderPane(api: UltraApi, e: Frozen<RenderInput<'Pane'>>, sets: SetsEngine, mods: readonly UltraMod[], sync: () => Promise<void>) {
   const set = await sets.current(api)
