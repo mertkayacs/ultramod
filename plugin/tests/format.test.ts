@@ -59,6 +59,8 @@ test('countdowns carry one unit per band under a day', () => {
 
 test('formats session cost with two decimal places', () => {
   expect(fmtUsd(0)).toBe('$0.00')
+  expect(fmtUsd(0.004)).toBe('<$0.01')
+  expect(fmtUsd(0.006)).toBe('$0.01')
   expect(fmtUsd(1.84)).toBe('$1.84')
   expect(fmtUsd(1.846)).toBe('$1.85')
 })

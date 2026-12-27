@@ -63,6 +63,21 @@ test('a turn counts files, commands, failures, duration and cost delta', async (
   ])
 })
 
+test('receipts format positive and negative sub-cent cost deltas as <$0.01', async ($, on) => {
+  const { usage } = world(on)
+  await start($, 't-pos')
+  await $.tool.call(edit('/work/a.ts'))
+  usage.cost!.usd = 0.103
+  const pos = await finish($, 't-pos', 'done')
+  expect(pos.text).toContain('+<$0.01')
+
+  await start($, 't-neg')
+  await $.tool.call(edit('/work/b.ts'))
+  usage.cost!.usd = 0.1
+  const neg = await finish($, 't-neg', 'done')
+  expect(neg.text).toContain('-<$0.01')
+})
+
 test('subagent turns and subagent tool calls stay out of the receipt', async ($, on) => {
   const { stored } = world(on)
   await start($, 't1')

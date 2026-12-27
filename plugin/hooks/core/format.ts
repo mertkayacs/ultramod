@@ -36,7 +36,10 @@ export function fmtCountdown(ms: number): string {
   return `${rest}s`
 }
 
-export const fmtUsd = (usd: number) => `$${usd.toFixed(2)}`
+export const fmtUsd = (usd: number) => {
+  const formatted = usd.toFixed(2)
+  return usd > 0 && formatted === '0.00' ? '<$0.01' : `$${formatted}`
+}
 
 export function fmtModel(model: string): string {
   const id = model.replace(/^claude-/, '')
