@@ -715,28 +715,34 @@ export function shellInvocation(simple: string): ShellRun | null {
   if (head === 'source' || head === '.') return words.length > 1 ? script(words[1] ?? '') : null
   if (!SHELLS.includes(head)) return null
   let stdin = false
+  let dashC = false
   for (let i = 1; i < words.length; i++) {
     const w = words[i] ?? ''
     if (w === '--') {
-      const path = words[i + 1]
-      return path === undefined || stdin ? { kind: 'stdin' } : script(path)
-    }
-    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(w)) {
-      // sh -c -- 'cmd': the -- ends the options before the command string
-      const body = words[i + 1] === '--' ? words[i + 2] : words[i + 1]
-      return body === undefined ? null : { kind: 'body', body }
+      const next = words[i + 1]
+      if (dashC) return next === undefined ? null : { kind: 'body', body: next }
+      return next === undefined || stdin ? { kind: 'stdin' } : script(next)
     }
     // these take an option name or a file
-    if (w === '-o' || w === '+o' || w === '-O' || w === '+O' || w === '--rcfile' || w === '--init-file') {
+    if (w === '--rcfile' || w === '--init-file') {
       i++
       continue
     }
-    if (w === '-') return { kind: 'stdin' }
-    if (/^-[a-zA-Z]*s/.test(w)) stdin = true
+    if (w === '-') return dashC ? null : { kind: 'stdin' }
+    if (/^[-+][a-zA-Z]+$/.test(w)) {
+      const minus = w.startsWith('-')
+      // each o or O in a short option word consumes one following argument
+      const argCount = (w.match(/[oO]/g) ?? []).length
+      if (minus && w.includes('c')) dashC = true
+      if (minus && w.includes('s')) stdin = true
+      i += argCount
+      continue
+    }
     if (w.startsWith('-') || w.startsWith('+')) continue
+    if (dashC) return { kind: 'body', body: w }
     return stdin ? { kind: 'stdin' } : script(w)
   }
-  return { kind: 'stdin' }
+  return dashC ? null : { kind: 'stdin' }
 }
 
 // A script path that names standard input reads the heredoc or pipe:
