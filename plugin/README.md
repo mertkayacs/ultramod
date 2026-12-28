@@ -62,7 +62,7 @@ Nothing leaves your computer. Ultra Mod contacts no host, opens no network conne
 
 The only text it hands to another program is the desktop notification, which goes to the notifier on your own computer: the project folder name and a short reason, such as "my-app needs you: guard: run `git reset --hard`?" or "my-app finished in 2m10s". A command quoted there has known token formats masked first and is cut at 120 characters. It goes out through Claude Code's `$.process.run` call, which starts one program on your computer with the arguments listed below, waits for it to exit and returns its exit code and output; that program shows the notification and exits. A soft chime plays through Claude Code's `$.audio.play` when notification sounds are on.
 
-The one exception you choose yourself: compact asks Claude Code to compact the conversation through `$.session.compact`, whether you run `/ultra compact` yourself or, in the marathon set, it runs automatically at 88% context. Both use the same compaction path. That is Claude Code's own `/compact`, which sends the conversation to your model as `/compact` always does.
+The one exception you choose yourself: compact asks Claude Code to compact the conversation through `$.session.compact`. That happens when you run `/ultra compact`, when you press the Compact now button, and in the marathon set by itself at 88% context. It is Claude Code's own `/compact`, which sends the conversation to your model as `/compact` always does.
 
 ## Hosts it contacts
 
